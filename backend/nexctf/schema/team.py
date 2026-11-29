@@ -73,6 +73,8 @@ class AdminTeamUpdate(PydanticBase):
 
 
 class AdminTeamUpdateRequest(AdminTeamUpdate):
+    # Checked as a TeamName only when it differs from the stored name
+    name: Annotated[str, Field(max_length=1024)] | None = None
     # None leaves the team's values untouched; a dict replaces them all
     custom_fields: AdminCustomFieldValuesInput | None = None
 
@@ -136,8 +138,8 @@ class TeamJoinRequest(PydanticBase):
 class MyTeamProfileUpdate(PydanticBase):
     """Full replacement of the team fields a member may edit."""
 
-    # Normalised by the endpoint, and only when the name actually changes
-    name: StoredTeamName
+    # Checked as a TeamName only when it differs from the stored name
+    name: Annotated[str, Field(max_length=1024)]
     country: CountryCode | None = None
     links: LinkListInput = []
     custom_fields: CustomFieldValuesInput = {}

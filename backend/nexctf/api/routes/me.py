@@ -3,13 +3,12 @@
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
-from fastapi.exceptions import RequestValidationError
 from fastapi.responses import Response as RawResponse
 from fastapi_multiauth import totp_generate_secret, totp_provisioning_uri
 from fastapi_toolsets.db import transaction
 from fastapi_toolsets.exceptions import ConflictError, NotFoundError
 from fastapi_toolsets.schemas import PaginatedResponse, PaginationType, Response
-from pydantic import TypeAdapter, ValidationError
+from pydantic import TypeAdapter
 from redis.asyncio import Redis
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -37,6 +36,7 @@ from nexctf.api.security import (
     verify_password_async,
     verify_totp_once,
 )
+from nexctf.api.validation import validate_body_field
 from nexctf.core import appconfig
 from nexctf.core.eventbus import close_user_streams
 from nexctf.core.rate_limit import check_user_write_limit
@@ -702,15 +702,6 @@ async def get_my_team_profile(
 _team_name_adapter: TypeAdapter[str] = TypeAdapter(TeamName)
 
 
-def _new_team_name(name: str) -> str:
-    """Validate a changed team name, as a 422 on the ``name`` field."""
-    try:
-        return _team_name_adapter.validate_python(name)
-    except ValidationError as exc:
-        errors = [{**e, "loc": ("body", "name")} for e in exc.errors()]
-        raise RequestValidationError(errors)
-
-
 @me_router.put("/team/profile")
 async def update_my_team_profile(
     session: SessionDep,
@@ -726,7 +717,11 @@ async def update_my_team_profile(
     await _limit_team_writes(redis, user)
     team = await _my_team(session, user)
     team_id = team.id
-    name = _new_team_name(body.name) if body.name != team.name else team.name
+    name = (
+        team.name
+        if body.name.strip() == team.name
+        else validate_body_field(_team_name_adapter, body.name, "name")
+    )
     renamed = name != team.name
     if renamed and is_config_dt_past("ctf.end_time", overrides):
         raise TeamChangesDisabledError()

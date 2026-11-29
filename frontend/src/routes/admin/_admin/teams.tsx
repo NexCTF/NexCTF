@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiErrorMessage, createAdminTeam, getAdminTeams, type Team } from "@/lib/api";
 import { useFacetValues } from "@/lib/use-facet-values";
+import { TEAM_NAME_MAX_LENGTH } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/_admin/teams")({
   component: TeamsPage,
@@ -123,7 +124,12 @@ function CreateTeamDialog({ onCreated }: { onCreated: () => void }) {
         >
           <div className="space-y-1.5">
             <Label>{t("admin.teams.field_name", { defaultValue: "Name" })}</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} required />
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={TEAM_NAME_MAX_LENGTH}
+              required
+            />
           </div>
           <div className="space-y-1.5">
             <Label>{t("admin.teams.field_country")}</Label>

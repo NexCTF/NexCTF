@@ -51,6 +51,7 @@ import {
   updateAdminTeam,
 } from "@/lib/api";
 import { useFacetValues } from "@/lib/use-facet-values";
+import { TEAM_NAME_MAX_LENGTH } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/_admin/teams_/$teamId")({
   component: TeamDetailPage,
@@ -118,7 +119,12 @@ function EditTeamDialog({
         >
           <div className="space-y-1.5">
             <Label>{t("admin.teams.field_name")} *</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} required />
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={TEAM_NAME_MAX_LENGTH}
+              required
+            />
           </div>
 
           <div className="space-y-1.5">
