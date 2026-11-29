@@ -78,6 +78,7 @@ from nexctf.exceptions import (
     EmailNotVerifiedError,
     EmailRequiredError,
     InvalidCredentialsError,
+    InvalidLoginError,
     InvalidOtpError,
     InvalidResetTokenError,
     InvalidVerificationTokenError,
@@ -341,7 +342,7 @@ async def login(
             reason="bad_password" if user else "unknown_user",
             counter=counter,
         )
-        raise InvalidCredentialsError()
+        raise InvalidLoginError()
     if not user.is_active:
         await _record_login_failure(
             session,

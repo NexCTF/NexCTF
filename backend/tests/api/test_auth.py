@@ -371,6 +371,9 @@ class TestLogin:
             data={"username": "wrongpw", "password": "wrong"},
         )
         assert resp.status_code == 401
+        assert resp.json()["description"] == (
+            "The username, email or password is incorrect."
+        )
 
     async def test_login_without_a_client_address_records_no_ip(
         self, http_client, db_session

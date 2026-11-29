@@ -24,7 +24,7 @@ test("a player signs in and out", async ({ page, account }) => {
 test("a wrong password is refused", async ({ page, account }) => {
   await signInThroughForm(page, account.username, "not-the-password");
 
-  await expect(page.getByText("The username or password is incorrect.")).toBeVisible();
+  await expect(page.getByText("The username, email or password is incorrect.")).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);
 });
 
@@ -70,7 +70,7 @@ test("a player resets a forgotten password by email", async ({ page, account }) 
   await expect(page.getByText("Password updated")).toBeVisible();
 
   await signInThroughForm(page, account.username, account.password);
-  await expect(page.getByText("The username or password is incorrect.")).toBeVisible();
+  await expect(page.getByText("The username, email or password is incorrect.")).toBeVisible();
 
   await signInThroughForm(page, account.username, newPassword);
   await expect(page.getByText(`Welcome, ${account.username}`)).toBeVisible();
@@ -84,7 +84,7 @@ test("a disabled account is told so once the password is right", async ({
   await updateAccount(admin, account, { is_active: false });
 
   await signInThroughForm(page, account.username, "not-the-password");
-  await expect(page.getByText("The username or password is incorrect.")).toBeVisible();
+  await expect(page.getByText("The username, email or password is incorrect.")).toBeVisible();
 
   await signInThroughForm(page, account.username, account.password);
   await expect(page.getByText("Account disabled")).toBeVisible();

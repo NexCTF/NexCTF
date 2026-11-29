@@ -29,6 +29,17 @@ class InvalidCredentialsError(AuthError):
     )
 
 
+class InvalidLoginError(InvalidCredentialsError):
+    """Wrong username, email or password at sign-in."""
+
+    api_error = ApiError(
+        code=401,
+        msg="Invalid credentials",
+        desc="The username, email or password is incorrect.",
+        err_code="AUTH-401",
+    )
+
+
 class ReauthRequiredError(AuthError):
     api_error = ApiError(
         code=401,
