@@ -20,6 +20,7 @@ import {
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useBranding } from "@/lib/branding";
+import { LOGIN_MAX_LENGTH } from "@/lib/utils";
 
 /** Full-height centering shell for the login card, with the configured background. */
 function LoginShell({ children }: { children: React.ReactNode }) {
@@ -243,6 +244,7 @@ function LoginPage() {
                     type="text"
                     required
                     autoComplete="username"
+                    maxLength={LOGIN_MAX_LENGTH}
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                   />

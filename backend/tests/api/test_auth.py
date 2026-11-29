@@ -31,7 +31,7 @@ from nexctf.exceptions import CaptchaInvalidError, CaptchaRequiredError
 from nexctf.model import Event, OAuthAccount, OAuthProvider, User, UserRole, UserToken
 from nexctf.module import login_lock
 from nexctf.schema import UserCreate
-from nexctf.schema.user import AdminUserUpdate
+from nexctf.schema.user import LOGIN_MAX_LENGTH, AdminUserUpdate
 
 from ..base import IDP_URLS, NULL_UUID, FakeIdP, make_team, make_user
 
@@ -298,6 +298,15 @@ class TestLogin:
             "/auth/token", data={"username": "mixedcase", "password": "pw"}
         )
         assert resp.status_code == 204
+
+    async def test_login_rejects_a_login_over_the_limit(
+        self, http_client: AsyncClient
+    ) -> None:
+        resp = await http_client.post(
+            "/auth/token",
+            data={"username": "a" * (LOGIN_MAX_LENGTH + 1), "password": "pw"},
+        )
+        assert resp.status_code == 422
 
     async def test_login_wrong_password(self, http_client, db_session):
         await crud.UserCrud.create(
