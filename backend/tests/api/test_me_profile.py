@@ -278,6 +278,42 @@ class TestTeamProfile:
 
         mock_redis.delete.assert_not_awaited()
 
+    async def test_a_legacy_long_name_survives_other_edits(
+        self, user_client: tuple[AsyncClient, User], db_session: AsyncSession
+    ) -> None:
+        client, user = user_client
+        team = await put_in_team(db_session, user)
+        team.name = "x" * 80
+        await db_session.flush()
+
+        resp = await client.put(
+            "/me/team/profile", json={"name": team.name, "country": "FR"}
+        )
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["data"]["name"] == "x" * 80
+
+    async def test_a_trailing_space_does_not_rename_a_legacy_name(
+        self, user_client: tuple[AsyncClient, User], db_session: AsyncSession
+    ) -> None:
+        client, user = user_client
+        team = await put_in_team(db_session, user)
+        team.name = "\uff54eam"
+        await db_session.flush()
+
+        resp = await client.put("/me/team/profile", json={"name": f"{team.name} "})
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["data"]["name"] == "\uff54eam"
+
+    async def test_a_changed_name_keeps_the_length_limit(
+        self, user_client: tuple[AsyncClient, User], db_session: AsyncSession
+    ) -> None:
+        client, user = user_client
+        await put_in_team(db_session, user)
+
+        resp = await client.put("/me/team/profile", json={"name": "y" * 65})
+        assert resp.status_code == 422
+        assert resp.json()["data"]["errors"][0]["field"] == "name"
+
     async def test_locked_save_leaves_the_cache_alone(
         self,
         user_client: tuple[AsyncClient, User],

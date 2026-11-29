@@ -4,11 +4,13 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from fastapi_toolsets.exceptions import ConflictError, NotFoundError
 from fastapi_toolsets.schemas import PaginatedResponse, Response
+from pydantic import TypeAdapter
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from nexctf import crud
 from nexctf.api.dep import ConfigDep, RedisDep, SessionDep
+from nexctf.api.validation import validate_if_changed
 from nexctf.model import (
     ChallengeFeedback,
     CustomFieldValue,
@@ -35,10 +37,13 @@ from nexctf.schema.team import (
     AdminTeamRead,
     AdminTeamUpdate,
     AdminTeamUpdateRequest,
+    TeamName,
 )
 from nexctf.util.datetime import parse_config_dt
 
 team_router = APIRouter(prefix="/team", tags=["Team"])
+
+_team_name_adapter: TypeAdapter[str] = TypeAdapter(TeamName)
 
 
 @team_router.get("")
@@ -191,16 +196,20 @@ async def update_team(
     uuid: UUID,
     obj: AdminTeamUpdateRequest,
 ) -> Response[AdminTeamRead]:
-    was_disqualified = await session.scalar(
-        select(Team.is_disqualified).where(Team.id == uuid)
-    )
+    stored = (
+        await session.execute(
+            select(Team.is_disqualified, Team.name).where(Team.id == uuid)
+        )
+    ).one_or_none()
+    if stored is None:
+        raise NotFoundError()
+    fields = obj.model_dump(exclude={"custom_fields"}, exclude_unset=True)
+    validate_if_changed(fields, "name", stored.name, _team_name_adapter)
     try:
         result = await crud.TeamCrud.update(
             session=session,
             filters=[Team.id == uuid],
-            obj=AdminTeamUpdate(
-                **obj.model_dump(exclude={"custom_fields"}, exclude_unset=True)
-            ),
+            obj=AdminTeamUpdate(**fields),
             schema=AdminTeamRead,
         )
     except IntegrityError:
@@ -209,7 +218,10 @@ async def update_team(
         await replace_custom_field_values(
             session, obj.custom_fields, team_id=uuid, self_service=False
         )
-    if result.data is not None and result.data.is_disqualified != was_disqualified:
+    if (
+        result.data is not None
+        and result.data.is_disqualified != stored.is_disqualified
+    ):
         await _emit_disqualification(session, redis, result.data)
     return result
 

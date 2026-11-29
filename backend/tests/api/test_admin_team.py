@@ -252,6 +252,47 @@ class TestUpdateTeam(UpdateGuardMixin):
         assert resp.status_code == 200, resp.text
         assert resp.json()["data"]["country"] == "FR"
 
+    async def test_a_legacy_long_name_survives_other_edits(
+        self,
+        admin_client: tuple[AsyncClient, User],
+        db_session: AsyncSession,
+        fixture_team: list[Team],
+    ) -> None:
+        c, _ = admin_client
+        t = fixture_team[0]
+        t.name = "x" * 80
+        await db_session.flush()
+
+        resp = await c.put(
+            f"{self.PREFIX}/{t.id}",
+            json={"id": str(t.id), "name": t.name, "country": "FR"},
+        )
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["data"]["name"] == "x" * 80
+
+    async def test_a_changed_name_keeps_the_name_rules(
+        self,
+        admin_client: tuple[AsyncClient, User],
+        fixture_team: list[Team],
+    ) -> None:
+        c, _ = admin_client
+        t = fixture_team[0]
+        for name in ("y" * 65, "team\u200b"):
+            resp = await c.put(
+                f"{self.PREFIX}/{t.id}", json={"id": str(t.id), "name": name}
+            )
+            assert resp.status_code == 422
+            assert resp.json()["data"]["errors"][0]["field"] == "name"
+
+    async def test_a_missing_team_is_a_404_whatever_the_name(
+        self, admin_client: tuple[AsyncClient, User]
+    ) -> None:
+        c, _ = admin_client
+        resp = await c.put(
+            f"{self.PREFIX}/{NULL_UUID}", json={"id": NULL_UUID, "name": "y" * 65}
+        )
+        assert resp.status_code == 404
+
     async def test_update_duplicate_name(
         self,
         admin_client: tuple[AsyncClient, User],
