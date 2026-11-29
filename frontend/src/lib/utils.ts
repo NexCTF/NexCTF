@@ -39,6 +39,7 @@ const PASSWORD_ALPHABET = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ2345
 /** Input bounds mirroring the backend schemas for passwords and names. */
 export const PASSWORD_LIMITS = { minLength: 8, maxLength: 256 } as const;
 export const USERNAME_MAX_LENGTH = 32;
+export const LOGIN_MAX_LENGTH = 254;
 export const TEAM_NAME_MAX_LENGTH = 64;
 
 export function generatePassword(length = 16): string {

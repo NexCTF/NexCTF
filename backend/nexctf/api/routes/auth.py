@@ -106,6 +106,7 @@ from nexctf.schema import (
 )
 from nexctf.schema.oauth import PublicOAuthLinkRead
 from nexctf.schema.user import (
+    LOGIN_MAX_LENGTH,
     USERNAME_MAX_LENGTH,
     EmailVerifyRequest,
     ForgotPasswordRequest,
@@ -307,7 +308,7 @@ async def login(
     redis: RedisDep,
     response: RawResponse,
     overrides: ConfigDep,
-    username: Annotated[str, Form(max_length=128)],
+    username: Annotated[str, Form(max_length=LOGIN_MAX_LENGTH)],
     password: Annotated[str, Form(max_length=1024)],
     totp_code: Annotated[str | None, Form(max_length=16)] = None,
     captcha_token: Annotated[str | None, Form(max_length=4096)] = None,

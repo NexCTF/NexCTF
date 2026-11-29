@@ -17,6 +17,8 @@ from nexctf.schema.team import Link, LinkListInput
 from nexctf.util.text import NormalizedName
 
 USERNAME_MAX_LENGTH = 32
+# Fits a username or the longest email address email-validator accepts
+LOGIN_MAX_LENGTH = 254
 _USERNAME_BOUNDS = StringConstraints(
     strip_whitespace=True, min_length=1, max_length=USERNAME_MAX_LENGTH
 )
