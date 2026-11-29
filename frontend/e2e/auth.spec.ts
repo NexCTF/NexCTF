@@ -21,6 +21,23 @@ test("a player signs in and out", async ({ page, account }) => {
   await expect(page).toHaveURL(/\/login$/);
 });
 
+test("a player signs in with their email", async ({ page, account }) => {
+  await signInThroughForm(page, account.email.toUpperCase(), account.password);
+
+  await expect(page.getByText(`Welcome, ${account.username}`)).toBeVisible();
+});
+
+test("registration refuses a username shaped like an email", async ({ page }) => {
+  await page.goto("/register");
+  await page.getByLabel("Username").fill("alice@corp.io");
+  await page.getByLabel("Email").fill(`${uniqueName("e2e_mail")}@e2e.nexctf.lan`);
+  await page.getByLabel("Password").fill("pw-long-enough");
+  await page.getByRole("button", { name: "Sign up" }).click();
+
+  await expect(page.getByText("usernames cannot look like an email address")).toBeVisible();
+  await expect(page).toHaveURL(/\/register$/);
+});
+
 test("a wrong password is refused", async ({ page, account }) => {
   await signInThroughForm(page, account.username, "not-the-password");
 
