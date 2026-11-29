@@ -184,3 +184,12 @@ it("says nothing about sessions when the role is unchanged", async () => {
 
   expect(toast.success).toHaveBeenCalledWith("User saved", { description: undefined });
 });
+
+it("only sends the username when the admin changed it", async () => {
+  await saveProfile(false);
+
+  expect(updateAdminUser).toHaveBeenCalledWith(
+    "u1",
+    expect.objectContaining({ username: undefined }),
+  );
+});

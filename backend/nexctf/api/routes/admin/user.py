@@ -2,8 +2,10 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi_toolsets.exceptions import ConflictError, NotFoundError
 from fastapi_toolsets.schemas import PaginatedResponse, Response
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy.exc import IntegrityError
 
 from nexctf import crud
@@ -54,11 +56,28 @@ from nexctf.schema.user import (
     AdminUserUpdateRequest,
     PublicUserRead,
     UserEmailVerifiedUpdate,
+    Username,
     UserSessionRead,
 )
 from nexctf.util.ip import get_client_ip
 
 user_router = APIRouter(prefix="/user", tags=["User"])
+
+_username_adapter: TypeAdapter[str] = TypeAdapter(Username)
+
+
+def _username_change(fields: dict, target: User) -> None:
+    """Drop an unchanged username from *fields*, validating a changed one."""
+    if fields.get("username") is None:
+        return
+    if fields["username"].strip() == target.username:
+        del fields["username"]
+        return
+    try:
+        fields["username"] = _username_adapter.validate_python(fields["username"])
+    except ValidationError as exc:
+        errors = [{**e, "loc": ("body", "username")} for e in exc.errors()]
+        raise RequestValidationError(errors)
 
 
 @user_router.get("")
@@ -249,6 +268,7 @@ async def update_user(
             obj=UserEmailVerifiedUpdate(id=uuid, email_verified=False),
         )
     fields = obj.model_dump(exclude={"custom_fields"}, exclude_unset=True)
+    _username_change(fields, target)
     access_changed = any(
         key in fields and fields[key] != getattr(target, key)
         for key in ("role", "is_active", "team_id")

@@ -59,7 +59,7 @@ import {
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { describeDevice, formatLastSeen } from "@/lib/session";
-import { copyToClipboard } from "@/lib/utils";
+import { copyToClipboard, USERNAME_MAX_LENGTH } from "@/lib/utils";
 
 const CHIP = "rounded bg-muted px-1.5 py-0.5 text-xs font-mono";
 
@@ -262,7 +262,7 @@ function EditUserDialog({
   const mutation = useMutation({
     mutationFn: () =>
       updateAdminUser(userId, {
-        username,
+        username: username === user.username ? undefined : username,
         email: email || null,
         role,
         team_id: teamId,
@@ -307,7 +307,12 @@ function EditUserDialog({
         >
           <div className="space-y-1.5">
             <Label>{t("admin.users.field_username")} *</Label>
-            <Input value={username} onChange={(e) => setUsername(e.target.value)} required />
+            <Input
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              maxLength={USERNAME_MAX_LENGTH}
+              required
+            />
           </div>
 
           <div className="space-y-1.5">
