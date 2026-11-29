@@ -256,6 +256,54 @@ class TestUpdateUser(UpdateGuardMixin):
         assert resp.status_code == 200
         assert resp.json()["data"]["username"] == "new-name"
 
+    async def test_a_legacy_long_username_survives_other_edits(
+        self,
+        admin_client: tuple[AsyncClient, User],
+        db_session: AsyncSession,
+    ) -> None:
+        c, _ = admin_client
+        legacy = User(username="x" * 40)
+        db_session.add(legacy)
+        await db_session.flush()
+        resp = await c.put(
+            f"{self.PREFIX}/{legacy.id}",
+            json={
+                "id": str(legacy.id),
+                "username": f"{legacy.username} ",
+                "role": "user",
+            },
+        )
+        assert resp.status_code == 200
+        assert resp.json()["data"]["username"] == "x" * 40
+
+    async def test_a_changed_username_keeps_the_name_rules(
+        self,
+        admin_client: tuple[AsyncClient, User],
+        fixture_user_members: list[User],
+    ) -> None:
+        c, _ = admin_client
+        u = fixture_user_members[0]
+        for name in ("y" * 33, "bob\u200b"):
+            resp = await c.put(
+                f"{self.PREFIX}/{u.id}", json={"id": str(u.id), "username": name}
+            )
+            assert resp.status_code == 422
+            assert resp.json()["data"]["errors"][0]["field"] == "username"
+
+    async def test_a_changed_username_is_normalised(
+        self,
+        admin_client: tuple[AsyncClient, User],
+        fixture_user_members: list[User],
+    ) -> None:
+        c, _ = admin_client
+        u = fixture_user_members[0]
+        resp = await c.put(
+            f"{self.PREFIX}/{u.id}",
+            json={"id": str(u.id), "username": "\uff2aohn"},
+        )
+        assert resp.status_code == 200
+        assert resp.json()["data"]["username"] == "John"
+
     async def test_a_body_id_never_rewrites_the_key(
         self,
         admin_client: tuple[AsyncClient, User],

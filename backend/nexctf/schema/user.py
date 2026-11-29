@@ -44,6 +44,8 @@ class AdminUserUpdate(PydanticBase):
 
 
 class AdminUserUpdateRequest(AdminUserUpdate):
+    # Checked as a Username only when it differs from the stored name
+    username: Annotated[str, Field(max_length=1024)] | None = None
     # None leaves the user's values untouched; a dict replaces them all
     custom_fields: AdminCustomFieldValuesInput | None = None
 
