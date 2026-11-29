@@ -20,6 +20,7 @@ lazy from nexctf.module.setup import (
     issue_setup_token,
     setup_link,
 )
+lazy from nexctf.util.text import looks_like_email
 
 
 async def create_default_admin(session: AsyncSession) -> bool:
@@ -38,6 +39,8 @@ async def create_default_admin(session: AsyncSession) -> bool:
         if token:
             raise ValueError("DEFAULT_ADMIN_TOKEN requires DEFAULT_ADMIN_PASSWORD.")
         return False
+    if looks_like_email(settings.DEFAULT_ADMIN_USERNAME):
+        raise ValueError("DEFAULT_ADMIN_USERNAME cannot look like an email address.")
     taken = await crud.UserCrud.first(
         session=session,
         filters=[func.lower(User.username) == settings.DEFAULT_ADMIN_USERNAME.lower()],

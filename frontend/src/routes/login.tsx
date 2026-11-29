@@ -238,7 +238,9 @@ function LoginPage() {
             ) : (
               <>
                 <div className="space-y-2">
-                  <Label htmlFor="username">{t("login.username")}</Label>
+                  <Label htmlFor="username">
+                    {t("login.username_or_email", { defaultValue: "Username or email" })}
+                  </Label>
                   <Input
                     id="username"
                     type="text"

@@ -6,7 +6,7 @@ from pydantic import TypeAdapter, ValidationError
 from nexctf.schema.custom_field import CustomFieldValuesInput
 from nexctf.schema.team import TeamName
 from nexctf.schema.user import Username
-from nexctf.util.text import normalize_name, sanitize_name
+from nexctf.util.text import looks_like_email, normalize_name, sanitize_name
 
 _username: TypeAdapter[str] = TypeAdapter(Username)
 _team_name: TypeAdapter[str] = TypeAdapter(TeamName)
@@ -52,3 +52,26 @@ def test_custom_field_values_are_stripped_and_bounded() -> None:
     assert list(_values.validate_python({key: " "}).values()) == [""]
     with pytest.raises(ValidationError):
         _values.validate_python({key: "x" * 256})
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("alice@corp.com", True),
+        ("a@b@c.d", True),
+        ("d3v@home", False),
+        ("first.last", False),
+        ("first.last@home", False),
+    ],
+)
+def test_looks_like_email(value: str, expected: bool) -> None:
+    assert looks_like_email(value) is expected
+
+
+@pytest.mark.parametrize(("name", "valid"), [("d3v@home", True), ("a@b.io", False)])
+def test_usernames_may_hold_an_at_but_not_an_email(name: str, valid: bool) -> None:
+    if valid:
+        assert _username.validate_python(name) == name
+    else:
+        with pytest.raises(ValidationError):
+            _username.validate_python(name)

@@ -19,7 +19,7 @@ beforeEach(() => {
 });
 
 async function fillAndSubmit() {
-  await userEvent.type(await screen.findByLabelText("Username"), "alice");
+  await userEvent.type(await screen.findByLabelText("Username or email"), "alice");
   await userEvent.type(screen.getByLabelText("Password"), "hunter2");
   await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 }
@@ -161,7 +161,7 @@ it("hides the sign-up link when registration is closed", async () => {
   vi.mocked(getPublicInfo).mockResolvedValue(publicInfoWith({ allow_registration: false }));
   renderRoute(Route, { path: "/login" });
 
-  expect(await screen.findByLabelText("Username")).toBeDefined();
+  expect(await screen.findByLabelText("Username or email")).toBeDefined();
   expect(screen.queryByRole("link", { name: "Sign up" })).toBeNull();
 });
 

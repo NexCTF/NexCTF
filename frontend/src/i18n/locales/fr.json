@@ -1137,6 +1137,7 @@
     "totp_hint": "Entrez le code à 6 chiffres de votre application d'authentification.",
     "totp_subtitle": "Authentification à deux facteurs",
     "username": "Nom d'utilisateur",
+    "username_or_email": "Nom d'utilisateur ou email",
     "verify_message": "Veuillez confirmer votre adresse email avant de vous connecter. Entrez votre email pour recevoir un nouveau lien de vérification.",
     "verify_title": "Vérifiez votre email"
   },

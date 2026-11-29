@@ -3,7 +3,13 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi_toolsets.schemas import PydanticBase
-from pydantic import BeforeValidator, EmailStr, Field, StringConstraints
+from pydantic import (
+    AfterValidator,
+    BeforeValidator,
+    EmailStr,
+    Field,
+    StringConstraints,
+)
 
 from nexctf.enums import ClientCategory, ClientSource
 from nexctf.model import UserRole
@@ -14,7 +20,7 @@ from nexctf.schema.custom_field import (
     EditableCustomField,
 )
 from nexctf.schema.team import Link, LinkListInput
-from nexctf.util.text import NormalizedName
+from nexctf.util.text import NormalizedName, looks_like_email
 
 USERNAME_MAX_LENGTH = 32
 # Fits a username or the longest email address email-validator accepts
@@ -22,9 +28,19 @@ LOGIN_MAX_LENGTH = 254
 _USERNAME_BOUNDS = StringConstraints(
     strip_whitespace=True, min_length=1, max_length=USERNAME_MAX_LENGTH
 )
+
+
+def _refuse_email(value: str) -> str:
+    """Refuse a username shaped like an email address."""
+    if looks_like_email(value):
+        raise ValueError("usernames cannot look like an email address")
+    return value
+
+
+_NOT_EMAIL = AfterValidator(_refuse_email)
 # A name that may predate normalisation: bounded, otherwise as-is
-StoredUsername = Annotated[str, _USERNAME_BOUNDS]
-Username = Annotated[str, _USERNAME_BOUNDS, NormalizedName]
+StoredUsername = Annotated[str, _USERNAME_BOUNDS, _NOT_EMAIL]
+Username = Annotated[str, _USERNAME_BOUNDS, NormalizedName, _NOT_EMAIL]
 NewPassword = Annotated[str, Field(min_length=8, max_length=256)]
 OptionalName = Annotated[
     Annotated[str, Field(max_length=64)] | None,

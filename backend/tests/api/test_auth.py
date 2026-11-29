@@ -16,6 +16,7 @@ from httpx import AsyncClient
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from nexctf import crud
@@ -34,6 +35,9 @@ from nexctf.schema import UserCreate
 from nexctf.schema.user import LOGIN_MAX_LENGTH, AdminUserUpdate
 
 from ..base import IDP_URLS, NULL_UUID, FakeIdP, make_team, make_user
+
+# An address exactly LOGIN_MAX_LENGTH characters long
+_LONGEST_EMAIL = f"{'a' * 64}@{'b' * 63}.{'c' * 63}.{'d' * 58}.io"
 
 
 @pytest.fixture
@@ -68,6 +72,7 @@ class TestRegister:
             {"username": "   ", "password": "strongpass"},
             {"username": "u" * 33, "password": "strongpass"},
             {"username": "shortpw", "password": "1234567"},
+            {"username": "alice@corp.com", "password": "strongpass"},
         ],
     )
     async def test_rejects_blank_long_or_weak_input(self, http_client, payload):
@@ -298,6 +303,49 @@ class TestLogin:
             "/auth/token", data={"username": "mixedcase", "password": "pw"}
         )
         assert resp.status_code == 204
+
+    @pytest.mark.parametrize(
+        ("email", "typed"),
+        [
+            ("player@example.com", "player@example.com"),
+            ("player@example.com", " Player@Example.COM "),
+            (_LONGEST_EMAIL, _LONGEST_EMAIL),
+        ],
+    )
+    async def test_login_accepts_the_email(
+        self, http_client: AsyncClient, db_session: AsyncSession, email: str, typed: str
+    ) -> None:
+        db_session.add(
+            User(username="byemail", email=email, hashed_password=hash_password("pw"))
+        )
+        await db_session.flush()
+
+        resp = await http_client.post(
+            "/auth/token", data={"username": typed, "password": "pw"}
+        )
+        assert resp.status_code == 204
+
+    async def test_login_prefers_a_legacy_username_over_another_accounts_email(
+        self, http_client: AsyncClient, db_session: AsyncSession
+    ) -> None:
+        db_session.add(
+            User(
+                username="owner",
+                email="clash@example.com",
+                hashed_password=hash_password("email-owner"),
+            )
+        )
+        db_session.add(
+            User(username="clash@example.com", hashed_password=hash_password("named"))
+        )
+        await db_session.flush()
+
+        for password, status in (("named", 204), ("email-owner", 401)):
+            resp = await http_client.post(
+                "/auth/token",
+                data={"username": "clash@example.com", "password": password},
+            )
+            assert resp.status_code == status
 
     async def test_login_rejects_a_login_over_the_limit(
         self, http_client: AsyncClient
@@ -980,6 +1028,24 @@ class TestOAuthFlow:
         )
         assert created is not None
 
+    @pytest.mark.parametrize("given", ["bob@corp.io", "bob\uff20corp\uff0eio"])
+    async def test_callback_never_derives_an_email_shaped_username(
+        self,
+        http_client: AsyncClient,
+        db_session: AsyncSession,
+        oauth_provider: OAuthProvider,
+        override_db_context: None,
+        idp: FakeIdP,
+        given: str,
+    ) -> None:
+        resp = await idp.login(http_client, "email-name-001", preferred_username=given)
+
+        assert resp.status_code == 302
+        created = await crud.UserCrud.first(
+            session=db_session, filters=[User.username == "bob-corp.io"]
+        )
+        assert created is not None
+
     async def test_callback_logs_in_existing_oauth_account(
         self, http_client, db_session, oauth_provider, override_db_context, idp
     ):
@@ -1361,11 +1427,19 @@ class TestDeviceCookie:
         prefix = login_lock.device_key(owner.id, "")
         assert keys and all(k.startswith(prefix) for k in keys)
 
-    @pytest.mark.parametrize("typed", ["owner ", " OWNER", "ｏwner"])
+    @pytest.mark.parametrize(
+        "typed", ["owner ", " OWNER", "ｏwner", " Owner@Example.com"]
+    )
     async def test_every_spelling_counts_on_the_account_key(
         self, http_client, db_session, mock_redis, typed: str
     ) -> None:
-        db_session.add(User(username="owner", hashed_password=hash_password("right")))
+        db_session.add(
+            User(
+                username="owner",
+                email="owner@example.com",
+                hashed_password=hash_password("right"),
+            )
+        )
         await db_session.flush()
         resp = await http_client.post(
             "/auth/token", data={"username": typed, "password": "wrong"}
