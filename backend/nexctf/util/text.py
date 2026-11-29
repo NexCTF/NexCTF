@@ -21,6 +21,12 @@ def normalize_name(value: str) -> str:
     return normalized
 
 
+def looks_like_email(value: str) -> bool:
+    """Whether *value* has an '@' followed somewhere by a '.'."""
+    _, at, domain = value.partition("@")
+    return bool(at) and "." in domain
+
+
 def sanitize_name(value: str, max_length: int) -> str:
     """NFKC-normalise *value*, dropping what ``normalize_name`` refuses."""
     normalized = unicodedata.normalize("NFKC", value)

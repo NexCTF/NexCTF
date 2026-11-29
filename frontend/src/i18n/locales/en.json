@@ -1135,6 +1135,7 @@
     "totp_hint": "Enter the 6-digit code from your authenticator app.",
     "totp_subtitle": "Two-factor authentication",
     "username": "Username",
+    "username_or_email": "Username or email",
     "verify_message": "Please confirm your email address before signing in. Enter your email to receive a new verification link.",
     "verify_title": "Verify your email"
   },

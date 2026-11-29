@@ -107,6 +107,17 @@ async def test_rejects_token_without_prefix(
     assert await _get_admin(db_session) is None
 
 
+async def test_rejects_an_email_shaped_username(
+    db_session: AsyncSession, admin_settings: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "DEFAULT_ADMIN_USERNAME", "admin@corp.io")
+
+    with pytest.raises(ValueError, match="DEFAULT_ADMIN_USERNAME"):
+        await create_default_admin(db_session)
+
+    assert (await db_session.scalars(select(User))).all() == []
+
+
 async def test_no_password_creates_nothing(
     db_session: AsyncSession, admin_settings: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:

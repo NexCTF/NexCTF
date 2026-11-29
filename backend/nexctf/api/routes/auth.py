@@ -26,7 +26,7 @@ from fastapi_multiauth.oauth import (
 from fastapi_toolsets.exceptions import ConflictError, NotFoundError, UnauthorizedError
 from fastapi_toolsets.schemas import Response
 from redis.asyncio import Redis
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -116,7 +116,7 @@ from nexctf.schema.user import (
     UserEmailVerifiedUpdate,
 )
 from nexctf.util.ip import get_client_ip
-from nexctf.util.text import normalize_name, sanitize_name
+from nexctf.util.text import looks_like_email, normalize_name, sanitize_name
 
 logger = logging.getLogger(__name__)
 
@@ -289,16 +289,18 @@ async def _record_login_failure(
     await session.commit()
 
 
-async def _user_by_login(session: AsyncSession, username: str) -> User | None:
-    """The account *username* signs in to, as typed or as registration stored it."""
-    spellings = [username.lower()]
+async def _user_by_login(session: AsyncSession, login: str) -> User | None:
+    """The account *login* signs in to: a username as typed or stored, else an email."""
+    spellings = [login.lower()]
     with contextlib.suppress(ValueError):
-        spellings.append(normalize_name(username).strip().lower())
-    found = await crud.UserCrud.get_multi(
-        session=session, filters=[func.lower(User.username).in_(spellings)]
-    )
-    by_spelling = {user.username.lower(): user for user in found}
-    return next((by_spelling[s] for s in spellings if s in by_spelling), None)
+        spellings.append(normalize_name(login).strip().lower())
+    match = func.lower(User.username).in_(spellings)
+    if looks_like_email(login):
+        match = or_(match, func.lower(User.email) == login.strip().lower())
+    found = await crud.UserCrud.get_multi(session=session, filters=[match])
+    by_name = {user.username.lower(): user for user in found}
+    named = next((by_name[s] for s in spellings if s in by_name), None)
+    return named or next(iter(found), None)
 
 
 @auth_router.post("/token", status_code=204)
@@ -333,7 +335,7 @@ async def login(
         await _record_login_failure(
             session,
             redis,
-            username=username,
+            username=user.username if user else username,
             ip=client_ip,
             actor_id=user.id if user else None,
             reason="bad_password" if user else "unknown_user",
@@ -344,7 +346,7 @@ async def login(
         await _record_login_failure(
             session,
             redis,
-            username=username,
+            username=user.username,
             ip=client_ip,
             actor_id=user.id,
             reason="disabled",
@@ -358,7 +360,7 @@ async def login(
             await _record_login_failure(
                 session,
                 redis,
-                username=username,
+                username=user.username,
                 ip=client_ip,
                 actor_id=user.id,
                 reason="bad_totp",
@@ -371,7 +373,7 @@ async def login(
         await _record_login_failure(
             session,
             redis,
-            username=username,
+            username=user.username,
             ip=client_ip,
             actor_id=user.id,
             reason="email_not_verified",
@@ -676,7 +678,10 @@ _USERNAME_SUFFIX_LENGTH = 7
 
 async def _unique_username(db: SessionDep, desired: str) -> str:
     """Return *desired* cleaned up, suffixed if another account already holds it."""
-    base = sanitize_name(desired, USERNAME_MAX_LENGTH) or "user"
+    cleaned = sanitize_name(desired, USERNAME_MAX_LENGTH)
+    if looks_like_email(cleaned):
+        cleaned = cleaned.replace("@", "-")
+    base = cleaned or "user"
     stem = base[: USERNAME_MAX_LENGTH - _USERNAME_SUFFIX_LENGTH]
     candidate = base
     while await crud.UserCrud.exists(

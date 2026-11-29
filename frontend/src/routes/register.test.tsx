@@ -90,3 +90,24 @@ it("shows the API error description", async () => {
 
   expect(await screen.findByText("whatever the API said")).toBeDefined();
 });
+
+it("shows why the API refused a field", async () => {
+  vi.mocked(register).mockRejectedValue(
+    new ApiError(422, "Validation Error", "1 validation error(s) detected", "VAL-422", [
+      {
+        field: "username",
+        message: "Value error, usernames cannot look like an email address",
+        type: "value_error",
+      },
+    ]),
+  );
+  renderRoute(Route, { path: "/register" });
+
+  await userEvent.type(await screen.findByLabelText("Username"), "alice@corp.com");
+  await userEvent.type(screen.getByLabelText("Password"), "hunter2");
+  await userEvent.click(screen.getByRole("button", { name: "Sign up" }));
+
+  expect(
+    await screen.findByText("username: usernames cannot look like an email address"),
+  ).toBeDefined();
+});

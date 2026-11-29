@@ -8,7 +8,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCaptcha } from "@/hooks/use-captcha";
-import { ApiError, register as apiRegister, CAPTCHA_CHALLENGE_URL, getPublicInfo } from "@/lib/api";
+import {
+  apiErrorMessage,
+  register as apiRegister,
+  CAPTCHA_CHALLENGE_URL,
+  getPublicInfo,
+} from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useBranding } from "@/lib/branding";
 import { PASSWORD_LIMITS, USERNAME_MAX_LENGTH } from "@/lib/utils";
@@ -59,11 +64,7 @@ function RegisterPage() {
       navigate({ to: "/login" });
     } catch (err) {
       resetCaptcha();
-      if (err instanceof ApiError) {
-        setError(err.description ?? err.message);
-      } else {
-        setError(t("register.error_unexpected"));
-      }
+      setError(apiErrorMessage(err, t("register.error_unexpected")));
     } finally {
       setLoading(false);
     }
