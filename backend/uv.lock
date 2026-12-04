@@ -1018,7 +1018,7 @@ requires-dist = [
     { name = "fastapi", extras = ["standard-no-fastapi-cloud-cli"], specifier = ">=0.142.0" },
     { name = "fastapi-multiauth", extras = ["jwt", "oauth"], specifier = ">=1.2.0" },
     { name = "fastapi-toolsets", extras = ["all"], specifier = ">=6.0.0" },
-    { name = "pgqueuer", extras = ["web"], specifier = ">=2.2.0,<2.3" },
+    { name = "pgqueuer", extras = ["web"], specifier = ">=2.3.1,<2.4" },
     { name = "prometheus-client", specifier = ">=0.25.0" },
     { name = "pydantic", specifier = ">=2.12.5" },
     { name = "pydantic-settings", specifier = ">=2.15.0" },
@@ -1190,7 +1190,7 @@ wheels = [
 
 [[package]]
 name = "pgqueuer"
-version = "2.2.0"
+version = "2.3.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
@@ -1201,9 +1201,9 @@ dependencies = [
     { name = "typer" },
     { name = "uvloop", marker = "sys_platform != 'win32'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/13/69/74c6ecc3603856cedc5816b7f4350965dca0571ae8d12499c91026fcc60d/pgqueuer-2.2.0.tar.gz", hash = "sha256:4a9a9666043eb63caa773c2a789ad38454fcdba6b0b1d945ecb429fb98a11294", size = 653307, upload-time = "2026-11-27T09:35:31.975Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/98/90/3b080a3bb00a38d5e900b92236b9580a9525067fda5b85a38817198a1f1f/pgqueuer-2.3.1.tar.gz", hash = "sha256:4eb080512035675743ae2be9b29b445373136467e98771c6713e50467e9e15f6", size = 686175, upload-time = "2026-12-04T12:06:10.932Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f8/0f/aef49df55f25fa5a9a808c7759675c70a418d57782c8c48dc78872b09e6e/pgqueuer-2.2.0-py3-none-any.whl", hash = "sha256:eb1d64035b146ba4bff8b26965790e2161cb80e90279ffc95d9531213d5d8047", size = 188780, upload-time = "2026-11-27T09:35:30.377Z" },
+    { url = "https://files.pythonhosted.org/packages/22/64/d8ff674a66e3ce7a58d40903a05d5a01bfe884e56d9453ebf2b706b5589d/pgqueuer-2.3.1-py3-none-any.whl", hash = "sha256:1f902a4e76abeb46ecc20dc418c737ca93cc5fdc67d58ad037076fb5252e8dc6", size = 191692, upload-time = "2026-12-04T12:06:09.362Z" },
 ]
 
 [package.optional-dependencies]

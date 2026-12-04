@@ -65,7 +65,7 @@ def _run_task(task: TaskDef) -> Callable[[Job], Awaitable[None]]:
             if schema is None:
                 await task.handler()
             else:
-                await task.handler(schema.model_validate_json(job.payload or b""))
+                await task.handler(job.payload_as(schema))
 
     return run
 
