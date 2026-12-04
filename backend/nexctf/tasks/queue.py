@@ -135,7 +135,7 @@ async def enqueue(
     name = task_registry.name_of(task)
     (job_id,) = await build_queries(SessionDriver(session)).enqueue(
         name,
-        payload.model_dump_json().encode() if payload is not None else None,
+        payload,
         execute_after=delay,
         dedupe_key=dedupe_key,
         on_conflict="skip",
