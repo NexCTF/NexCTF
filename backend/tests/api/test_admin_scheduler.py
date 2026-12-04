@@ -123,8 +123,10 @@ class TestCronRebase:
         self, admin_client: tuple[AsyncClient, User]
     ) -> None:
         c, _ = admin_client
+        # Half a year ahead, so the first fire is months away whatever today is.
+        month = (datetime.now(UTC).month + 5) % 12 + 1
         created = await c.post(
-            PREFIX + "/jobs", json=_payload(cron_expression="0 0 1 1 *")
+            PREFIX + "/jobs", json=_payload(cron_expression=f"0 0 1 {month} *")
         )
         job_id = created.json()["data"]["id"]
         far_future = datetime.fromisoformat(created.json()["data"]["scheduled_at"])
