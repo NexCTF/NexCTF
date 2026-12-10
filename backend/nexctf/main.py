@@ -18,6 +18,7 @@ import nexctf.settings as _  # noqa: F401
 from nexctf.api.body_limit import BodyLimitMiddleware
 from nexctf.api.errors import api_error_response
 from nexctf.api.metrics import metrics_router
+from nexctf.api.nul_guard import NulGuardMiddleware
 from nexctf.api.openapi import setup_docs
 from nexctf.api.routes import router
 from nexctf.core import s3
@@ -79,6 +80,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 db.install(app)
+app.add_middleware(NulGuardMiddleware)
 app.add_middleware(
     BodyLimitMiddleware,
     default_limit=settings.MAX_BODY_BYTES,
