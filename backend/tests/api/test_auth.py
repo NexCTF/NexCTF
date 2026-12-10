@@ -1487,6 +1487,15 @@ class TestDeviceCookie:
         assert await self.sign_in(http_client) == 429
 
 
+def test_non_ascii_device_cookie_is_ignored() -> None:
+    user = User(id=NULL_UUID, session_version=0)
+    cookie = f"{device.device_cookie_name(user.id)}=nonce.\u00e9"
+    request = Request(
+        {"type": "http", "headers": [(b"cookie", cookie.encode("latin-1"))]}
+    )
+    assert device.device_nonce(request, user) is None
+
+
 class TestTokenOwnership:
     """Verify that API tokens can only be revoked by their owner."""
 
