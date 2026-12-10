@@ -668,6 +668,15 @@ class RequestTooLargeError(ApiException):
     )
 
 
+class NulCharacterError(ApiException):
+    api_error = ApiError(
+        code=422,
+        msg="Invalid character",
+        desc="The request contains a NUL character, which is not accepted.",
+        err_code="REQ-422-NUL",
+    )
+
+
 class NothingToUpdateError(ApiException):
     api_error = ApiError(
         code=422,
