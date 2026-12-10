@@ -376,3 +376,21 @@ class TestDeleteTeam(DeleteGuardMixin):
         c, _ = admin_client
         resp = await c.delete(f"{self.PREFIX}/{NULL_UUID}")
         assert resp.status_code == 200  # delete is idempotent
+
+
+class TestTeamScopedFacets:
+    PREFIX = "/admin/team"
+
+    async def test_scoped_lists_drop_the_team_facet(
+        self,
+        admin_client: tuple[AsyncClient, User],
+        fixture_team: list[Team],
+    ) -> None:
+        c, _ = admin_client
+        t = fixture_team[0]
+        for path in ("submissions", "feedback", "score-adjustments"):
+            resp = await c.get(f"{self.PREFIX}/{t.id}/{path}")
+            assert resp.status_code == 200, path
+            facets = resp.json()["filter_attributes"]
+            assert "team__name" not in facets, path
+            assert facets, path

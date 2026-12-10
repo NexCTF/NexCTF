@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import {
   ChevronDown,
   ChevronLeft,
@@ -11,13 +12,8 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { SearchInput } from "@/components/search-input";
+import { TableFilter } from "@/components/table-filter";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Select,
   SelectContent,
@@ -44,6 +40,8 @@ export interface Column<T> {
   className?: string;
   /** Display names of the values of the facet sharing this column's key */
   filterOptions?: Record<string, string>;
+  /** Only names a facet: the column is not rendered. */
+  filterOnly?: boolean;
 }
 
 export interface TableState {
@@ -180,9 +178,9 @@ function humanizeKey(key: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function humanizeValue(v: unknown): string {
-  if (v === true || v === "true") return "Yes";
-  if (v === false || v === "false") return "No";
+function humanizeValue(v: unknown, t: TFunction): string {
+  if (v === true || v === "true") return t("table.yes", { defaultValue: "Yes" });
+  if (v === false || v === "false") return t("table.no", { defaultValue: "No" });
   const s = String(v);
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
@@ -224,60 +222,6 @@ export function DataTable<T>({
     debounceRef.current = setTimeout(() => setSearch(value), 300);
   }
 
-  // ── Pending filter state ─────────────────────────────────────────────────────
-  //
-  // While a filter dropdown is open, selections are held in pendingFilters
-  // (local state). The parent state only updates when the dropdown closes.
-  // This lets the user tick multiple values before triggering a new API call.
-
-  const [pendingFilters, setPendingFilters] = useState<Record<string, string[]>>({});
-  // Ref mirrors state so the onOpenChange callback never captures a stale value.
-  const pendingRef = useRef(pendingFilters);
-  pendingRef.current = pendingFilters;
-
-  function handleFilterOpenChange(key: string, committedValues: string[], open: boolean) {
-    if (open) {
-      // Seed pending with currently committed values for this filter.
-      setPendingFilters((prev) => ({ ...prev, [key]: [...committedValues] }));
-    } else {
-      // Commit to parent only when the dropdown closes.
-      const pending = pendingRef.current[key];
-      if (pending !== undefined) {
-        setFilterValues(key, pending);
-        setPendingFilters((prev) => {
-          const next = { ...prev };
-          delete next[key];
-          return next;
-        });
-      }
-    }
-  }
-
-  function togglePending(key: string, value: string) {
-    setPendingFilters((prev) => {
-      const current = prev[key] ?? [];
-      const next = current.includes(value)
-        ? current.filter((v) => v !== value)
-        : [...current, value];
-      return { ...prev, [key]: next };
-    });
-  }
-
-  function clearFilter(key: string) {
-    // Clear both pending (so the close handler won't re-apply) and committed.
-    const next = { ...pendingRef.current };
-    delete next[key];
-    pendingRef.current = next;
-    setPendingFilters(next);
-    setFilterValues(key, []);
-  }
-
-  function handleResetFilters() {
-    pendingRef.current = {};
-    setPendingFilters({});
-    resetFilters();
-  }
-
   // ── Derived values ───────────────────────────────────────────────────────────
 
   const resolvedFilters = useMemo(() => {
@@ -290,13 +234,14 @@ export function DataTable<T>({
           label: column?.header ?? humanizeKey(key),
           options: (rawValues as unknown[]).map((v) => ({
             value: String(v),
-            label: column?.filterOptions?.[String(v)] ?? humanizeValue(v),
+            label: column?.filterOptions?.[String(v)] ?? humanizeValue(v, t),
           })),
         };
       })
       .filter((f) => f.options.length > 0);
-  }, [response?.filter_attributes, columns]);
+  }, [response?.filter_attributes, columns, t]);
 
+  const visibleColumns = columns.filter((col) => !col.filterOnly);
   const searchColumns = response?.search_columns ?? [];
   const orderColumns = response?.order_columns ?? [];
   const hasActiveFilters = Object.values(state.filters).some((v) => v.length > 0);
@@ -360,84 +305,22 @@ export function DataTable<T>({
         </div>
 
         {/* Multi-select filter dropdowns */}
-        {resolvedFilters.map((filter) => {
-          const committedValues = state.filters[filter.key] ?? [];
-          // While open, show pending selections; otherwise show committed.
-          const isOpen = filter.key in pendingFilters;
-          const activeValues = isOpen ? (pendingFilters[filter.key] ?? []) : committedValues;
-          const hasActive = activeValues.length > 0;
-          const singleOption = filter.options.length <= 1;
-
-          // "Role: All" / "Role: Admin" / "Role: Admin, User" / "Role: 2 selected"
-          const valuesLabel = (() => {
-            if (!hasActive) return t("table.filter_all", { defaultValue: "All" });
-            if (activeValues.length <= 2) {
-              return activeValues
-                .map((v) => filter.options.find((o) => o.value === v)?.label ?? humanizeValue(v))
-                .join(", ");
-            }
-            return t("table.n_selected", {
-              count: activeValues.length,
-              defaultValue: "{{count}} selected",
-            });
-          })();
-
-          const displayLabel = `${filter.label}: ${valuesLabel}`;
-
-          return (
-            <div key={filter.key} className="flex items-center">
-              <DropdownMenu
-                onOpenChange={(open) => handleFilterOpenChange(filter.key, committedValues, open)}
-              >
-                <DropdownMenuTrigger
-                  disabled={singleOption}
-                  className={cn(
-                    "flex h-8 items-center gap-1.5 rounded-lg border border-input bg-transparent px-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none",
-                    "hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50",
-                    "data-popup-open:ring-3 data-popup-open:ring-ring/50 data-popup-open:border-ring",
-                    !hasActive && "text-muted-foreground",
-                    committedValues.length > 0 && "rounded-r-none border-r-0",
-                  )}
-                >
-                  <span className="truncate">{displayLabel}</span>
-                  <ChevronDown className="size-4 shrink-0 opacity-50" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  {filter.options.map((opt) => (
-                    <DropdownMenuCheckboxItem
-                      key={opt.value}
-                      checked={activeValues.includes(opt.value)}
-                      onCheckedChange={() => togglePending(filter.key, opt.value)}
-                      closeOnClick={false}
-                    >
-                      {opt.label}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              {committedValues.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => clearFilter(filter.key)}
-                  className="flex h-8 items-center border border-input px-1.5 rounded-r-lg bg-transparent hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                  aria-label={t("table.clear_filter", {
-                    defaultValue: "Clear filter",
-                  })}
-                >
-                  <X className="size-3.5" />
-                </button>
-              )}
-            </div>
-          );
-        })}
+        {resolvedFilters.map((filter) => (
+          <TableFilter
+            key={filter.key}
+            label={filter.label}
+            options={filter.options}
+            values={state.filters[filter.key] ?? []}
+            onChange={(values) => setFilterValues(filter.key, values)}
+          />
+        ))}
 
         {/* Reset all filters */}
         {hasActiveFilters && (
           <Button
             variant="ghost"
             size="sm"
-            onClick={handleResetFilters}
+            onClick={resetFilters}
             className="text-muted-foreground gap-1"
           >
             <X className="size-3.5" />
@@ -482,7 +365,7 @@ export function DataTable<T>({
         <table className="w-full text-sm">
           <thead className="border-b bg-muted/40">
             <tr>
-              {columns.map((col) => (
+              {visibleColumns.map((col) => (
                 <th
                   key={col.key}
                   className={cn(
@@ -512,7 +395,7 @@ export function DataTable<T>({
               Array.from({ length: SKELETON_ROWS }).map((_, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton rows, never reorder
                 <tr key={i}>
-                  {columns.map((col) => (
+                  {visibleColumns.map((col) => (
                     <td key={col.key} className={cn("px-4 py-3", col.className)}>
                       <div className="h-4 bg-muted animate-pulse rounded" />
                     </td>
@@ -523,7 +406,7 @@ export function DataTable<T>({
             ) : data.length === 0 ? (
               <tr>
                 <td
-                  colSpan={columns.length}
+                  colSpan={visibleColumns.length}
                   className="px-4 py-12 text-center text-muted-foreground"
                 >
                   {t("table.no_results", { defaultValue: "No results found." })}
@@ -536,7 +419,7 @@ export function DataTable<T>({
                   className={onRowClick ? CLICKABLE_ROW_CLS : "transition-colors hover:bg-muted/30"}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                 >
-                  {columns.map((col) => (
+                  {visibleColumns.map((col) => (
                     <td key={col.key} className={cn("px-4 py-3", col.className)}>
                       {col.cell
                         ? col.cell(row)

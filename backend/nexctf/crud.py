@@ -34,7 +34,7 @@ class TeamCrud(Crud[Team]):
     model = Team
     cursor_column = Team.created_at
     searchable_fields = [Team.name]
-    facet_fields = [Team.bracket, Team.is_disqualified]
+    facet_fields = [Team.bracket, Team.country, Team.is_disqualified]
     order_fields = [
         Team.name,
         Team.country,
@@ -52,7 +52,14 @@ class CustomFieldDefinitionCrud(AuditedCrud[CustomFieldDefinition]):
     model = CustomFieldDefinition
     cursor_column = CustomFieldDefinition.created_at
     searchable_fields = [CustomFieldDefinition.name, CustomFieldDefinition.label]
-    facet_fields = [CustomFieldDefinition.target, CustomFieldDefinition.field_type]
+    facet_fields = [
+        CustomFieldDefinition.target,
+        CustomFieldDefinition.field_type,
+        CustomFieldDefinition.is_public,
+        CustomFieldDefinition.is_self_editable,
+        CustomFieldDefinition.show_in_scoreboard,
+        CustomFieldDefinition.is_required,
+    ]
     order_fields = [
         CustomFieldDefinition.name,
         CustomFieldDefinition.target,
@@ -273,7 +280,10 @@ class NotificationCrud(AuditedCrud[Notification]):
     model = Notification
     cursor_column = Notification.created_at
     searchable_fields = [Notification.title, Notification.content]
-    facet_fields = [Notification.is_broadcast]
+    facet_fields = [
+        Notification.is_broadcast,
+        (Notification.created_by, User.username),
+    ]
     order_fields = [
         Notification.title,
         Notification.is_broadcast,
@@ -297,6 +307,7 @@ class SubmissionCrud(Crud[Submission]):
         Submission.is_correct,
         Submission.is_trap,
         (Submission.team, Team.name),
+        (Submission.question, Question.challenge, Challenge.title),
     ]
     order_fields = [
         Submission.is_correct,
@@ -358,7 +369,11 @@ class ScoreAdjustmentCrud(Crud[ScoreAdjustment]):
     model = ScoreAdjustment
     cursor_column = ScoreAdjustment.created_at
     searchable_fields = [ScoreAdjustment.reason, (ScoreAdjustment.team, Team.name)]
-    facet_fields = []
+    facet_fields = [
+        (ScoreAdjustment.team, Team.name),
+        (ScoreAdjustment.challenge, Challenge.title),
+        (ScoreAdjustment.created_by, User.username),
+    ]
     order_fields = [
         ScoreAdjustment.amount,
         (ScoreAdjustment.team, Team.name),

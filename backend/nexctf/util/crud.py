@@ -3,7 +3,8 @@
 from typing import Any
 
 from fastapi_toolsets.crud import AsyncCrud
-from fastapi_toolsets.types import ModelType
+from fastapi_toolsets.crud.search import facet_keys
+from fastapi_toolsets.types import FacetFieldType, ModelType
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,6 +20,13 @@ def _without_id(obj: BaseModel) -> BaseModel:
 
 class Crud(AsyncCrud[ModelType]):
     """``AsyncCrud`` whose updates never rewrite the primary key."""
+
+    @classmethod
+    def facets_without(cls, *excluded: FacetFieldType) -> list[FacetFieldType]:
+        """The class facets minus *excluded*, for a list already scoped to one."""
+        fields = list(cls.facet_fields or ())
+        dropped = set(facet_keys(excluded))
+        return [f for f, k in zip(fields, facet_keys(fields)) if k not in dropped]
 
     @classmethod
     async def update(
