@@ -155,12 +155,14 @@ const BASE_CLS = "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transit
 function AdminLayout() {
   const { t } = useTranslation();
   const { user, isLoading: authLoading } = useAuth();
+  const isAdmin = user?.role === "admin";
   useWithoutCustomCss();
 
   const { data: stats } = useQuery<AdminStats>({
     queryKey: ["admin", "stats", "global"],
     queryFn: getAdminStats,
     staleTime: 30 * 60 * 1000,
+    enabled: isAdmin,
   });
   const version = stats?.version;
 
@@ -180,6 +182,7 @@ function AdminLayout() {
 
   if (authLoading) return null;
   if (!user) return <Navigate to="/login" />;
+  if (!isAdmin) return <Navigate to="/" replace />;
 
   return (
     <div className="flex min-h-screen">

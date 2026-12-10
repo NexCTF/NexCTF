@@ -39,6 +39,17 @@ it("sends a signed-out visitor to the login page", async () => {
   await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
 });
 
+it("sends a signed-in player back to the site", async () => {
+  const { router } = renderRoute(Route, {
+    path: "/admin",
+    routePath: "/admin",
+    auth: { user: user({ role: "user" }), isLoading: false },
+  });
+
+  await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+  expect(getAdminStats).not.toHaveBeenCalled();
+});
+
 it("waits for the identity before deciding", () => {
   const { router } = renderRoute(Route, {
     path: "/admin",
