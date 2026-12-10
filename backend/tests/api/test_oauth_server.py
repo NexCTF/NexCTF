@@ -10,6 +10,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from nexctf.api.routes.oauth_server import _verify_pkce
 from nexctf.model import User
 from nexctf.model.oauth_server import OAuthServerClient
 
@@ -514,6 +515,9 @@ class TestOAuth2Token:
 
 class TestOAuth2PKCE:
     """PKCE (RFC 7636) is optional but strictly verified when a challenge is bound."""
+
+    def test_non_ascii_challenge_does_not_verify(self) -> None:
+        assert not _verify_pkce(_PKCE_VERIFIER, "é" * 43)
 
     _CODE_PAYLOAD_PKCE = json.dumps(
         {

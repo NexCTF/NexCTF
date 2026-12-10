@@ -63,7 +63,7 @@ def _verify_pkce(verifier: str, challenge: str) -> bool:
         return False
     digest = hashlib.sha256(verifier.encode("ascii")).digest()
     computed = base64.urlsafe_b64encode(digest, padded=False).decode("ascii")
-    return hmac.compare_digest(computed, challenge)
+    return hmac.compare_digest(computed.encode(), challenge.encode())
 
 
 def _append_query(url: str, params: dict[str, str]) -> str:

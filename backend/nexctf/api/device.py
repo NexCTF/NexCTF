@@ -45,6 +45,8 @@ def device_nonce(request: Request, user: User) -> str | None:
     nonce, _, signature = request.cookies.get(
         device_cookie_name(user.id), ""
     ).partition(".")
-    if nonce and hmac.compare_digest(signature, _signature(user, nonce)):
+    if nonce and hmac.compare_digest(
+        signature.encode(), _signature(user, nonce).encode()
+    ):
         return nonce
     return None

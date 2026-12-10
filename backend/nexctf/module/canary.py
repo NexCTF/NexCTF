@@ -33,7 +33,9 @@ def token(challenge_id: UUID) -> str:
 
 def matches(challenge_id: UUID, answer: str) -> bool:
     """Return True if *answer* is the challenge's canary token."""
-    return hmac.compare_digest(answer.strip().casefold(), token(challenge_id))
+    return hmac.compare_digest(
+        answer.strip().casefold().encode(), token(challenge_id).encode()
+    )
 
 
 def plant(text: str | None, canary: str | None) -> str | None:

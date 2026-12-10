@@ -53,6 +53,9 @@ class TestCanaryToken:
         cid = uuid4()
         assert canary.matches(cid, f"  {canary.token(cid).upper()}  ")
 
+    def test_non_ascii_answer_does_not_match(self) -> None:
+        assert not canary.matches(uuid4(), "NexCTF{flàg_ü_😀}")
+
     def test_token_does_not_look_like_a_flag(self) -> None:
         assert "{" not in canary.token(uuid4())
 
@@ -148,6 +151,20 @@ class TestCanaryEnabled:
             select(Event).where(Event.event_type == "submission.canary")
         )
         assert event is None
+
+    async def test_non_ascii_answer_is_a_plain_wrong_answer(
+        self, user_client: tuple[AsyncClient, User], db_session: AsyncSession
+    ) -> None:
+        c, user = user_client
+        challenge, question = await _setup(db_session, user)
+
+        resp = await c.post(
+            f"/challenges/{challenge.id}/{question.id}/submit",
+            json={"answer": "NexCTF{flàg_ü_😀}"},
+        )
+
+        assert resp.status_code == 200
+        assert resp.json()["data"]["is_correct"] is False
 
     async def test_the_real_flag_still_scores(
         self, user_client: tuple[AsyncClient, User], db_session: AsyncSession
