@@ -75,7 +75,7 @@ async function search(text: string) {
 /** Tick one value of a table filter, then close the menu to apply it. */
 async function pickFilter(trigger: string, option: string) {
   await userEvent.click(screen.getByText(trigger));
-  await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: option }));
+  await userEvent.click(await screen.findByRole("checkbox", { name: option }));
   await userEvent.keyboard("{Escape}");
 }
 

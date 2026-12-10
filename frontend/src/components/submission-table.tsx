@@ -96,6 +96,7 @@ export function useSubmissionColumns({
         ),
       className: "w-20",
     },
+    { key: "is_trap", header: t("admin.submissions.trap"), filterOnly: true },
     {
       key: "points_earned",
       header: t("table.col_points", { defaultValue: "Points" }),

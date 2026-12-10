@@ -1457,9 +1457,14 @@
     "col_username": "Username",
     "copy_id": "Copy ID",
     "filter_all": "All",
+    "filter_clear": "Clear",
+    "filter_no_match": "No matching values",
+    "filter_search": "Search options",
+    "filter_select_all": "Select all",
     "n_selected_one": "{{count}} selected",
     "n_selected_other": "{{count}} selected",
     "next": "Next",
+    "no": "No",
     "no_results": "No results found.",
     "page_of": "Page {{page}} of {{pages}}",
     "per_page": "Per page",
@@ -1470,7 +1475,8 @@
     "search": "Search…",
     "showing": "Showing {{from}}–{{to}} of {{total}}",
     "status_active": "Active",
-    "status_inactive": "Inactive"
+    "status_inactive": "Inactive",
+    "yes": "Yes"
   },
   "team": {
     "adjustments_empty": "No adjustments.",
