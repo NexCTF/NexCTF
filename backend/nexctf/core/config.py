@@ -111,11 +111,15 @@ class Settings(BaseSettings):
     POSTGRES_PASSWORD: str = ""
     POSTGRES_DB: str = ""
     POSTGRES_TLS: bool = False
-    POSTGRES_POOL_SIZE: int = 20
-    POSTGRES_MAX_OVERFLOW: int = 40
+    # Per web worker. Only POOL_SIZE connections stay open while idle; the
+    # overflow ones are opened for a burst and closed once returned.
+    POSTGRES_POOL_SIZE: int = 5
+    POSTGRES_MAX_OVERFLOW: int = 20
     POSTGRES_POOL_TIMEOUT: int = 10
-    POSTGRES_AUTH_POOL_SIZE: int = 5
-    POSTGRES_AUTH_MAX_OVERFLOW: int = 10
+    POSTGRES_AUTH_POOL_SIZE: int = 2
+    POSTGRES_AUTH_MAX_OVERFLOW: int = 8
+    # Seconds a pooled connection may sit unused before it is pinged on checkout.
+    POSTGRES_PING_AFTER_IDLE: float = 30.0
 
     @computed_field
     @property
