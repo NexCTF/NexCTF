@@ -10,9 +10,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from nexctf.model import Submission, Team, User
 from nexctf.model.question import Hint, Question
-from nexctf.module.submission import recalculate_question
 from nexctf.plugins.builtin.challenge.standard.model import StandardChallenge
 from nexctf.plugins.builtin.solution.match.model import MatchSolution
+
+from ..base import rejudge_now, run_rejudges
 
 TRAP = "NexCTF{TRAP_do_not_submit}"
 FLAG = "NexCTF{real_flag}"
@@ -140,15 +141,15 @@ class TestTrapSurvivesRecalculation:
         db_session: AsyncSession,
         mock_redis,
     ) -> None:
-        """recalculate_question runs on every solution write; it must not pay
-        out a trap submission."""
+        """A re-judge follows every solution write; it must not pay out a trap
+        submission."""
         c, user = user_client
         challenge, question = await _setup(db_session, user)
         await c.post(
             f"/challenges/{challenge.id}/{question.id}/submit", json={"answer": TRAP}
         )
 
-        await recalculate_question(db_session, mock_redis, question.id)
+        await rejudge_now(db_session, mock_redis, question.id)
 
         sub = await db_session.scalar(
             select(Submission).where(Submission.question_id == question.id)
@@ -172,7 +173,7 @@ class TestTrapSurvivesRecalculation:
 
         question.trap_flags = []
         await db_session.flush()
-        await recalculate_question(db_session, mock_redis, question.id)
+        await rejudge_now(db_session, mock_redis, question.id)
 
         sub = await db_session.scalar(
             select(Submission).where(Submission.question_id == question.id)
@@ -190,6 +191,7 @@ class TestAdminTrapEdit:
         admin_client: tuple[AsyncClient, User],
         user_client: tuple[AsyncClient, User],
         db_session: AsyncSession,
+        mock_redis,
     ) -> None:
         c, user = user_client
         admin, _ = admin_client
@@ -202,6 +204,7 @@ class TestAdminTrapEdit:
             f"/admin/question/{question.id}",
             json={"id": str(question.id), "trap_flags": [FLAG]},
         )
+        await run_rejudges(db_session, mock_redis)
 
         assert resp.status_code == 200
         sub = await db_session.scalar(
@@ -225,13 +228,10 @@ class TestAdminTrapEdit:
 
         calls: list[UUID] = []
 
-        async def _spy(_session, _redis, question_id: UUID) -> set[UUID]:
+        async def _spy(_session, question_id: UUID) -> None:
             calls.append(question_id)
-            return set()
 
-        monkeypatch.setattr(
-            "nexctf.api.routes.admin.question.recalculate_question", _spy
-        )
+        monkeypatch.setattr("nexctf.api.routes.admin.question.request_rejudge", _spy)
         resp = await admin.put(
             f"/admin/question/{question.id}",
             json={

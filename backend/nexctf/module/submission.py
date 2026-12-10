@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import NamedTuple
 from uuid import UUID
 
@@ -14,13 +14,11 @@ from sqlalchemy.orm import class_mapper, selectin_polymorphic, selectinload
 from nexctf.exceptions import SolutionTimeoutError
 from nexctf.model import Question, Submission
 from nexctf.model.solution import Solution
-from nexctf.module.audit import audit_actor
 from nexctf.module.events import emit
 from nexctf.module.scoreboard import invalidate
 from nexctf.module.stats import invalidate_team
 
 _BIGINT_MASK = 0x7FFF_FFFF_FFFF_FFFF
-_RECALC_LOCK_TIMEOUT = "5s"
 
 
 async def lock_question(
@@ -48,18 +46,6 @@ async def lock_question(
         await session.execute(text("SET LOCAL lock_timeout = DEFAULT"))
 
 
-async def recalculate_question(
-    session: AsyncSession,
-    redis: Redis,
-    question_id: UUID,
-) -> set[UUID]:
-    """Re-verify every submission to *question_id*, then commit and drop the caches."""
-    affected_teams = await rescore_question(session, redis, question_id)
-    await session.commit()
-    await invalidate_scores(redis, affected_teams)
-    return affected_teams
-
-
 async def invalidate_scores(redis: Redis, team_ids: set[UUID]) -> None:
     """Drop the scoreboard and the stats of the teams a rescore changed."""
     await invalidate(redis)
@@ -67,63 +53,33 @@ async def invalidate_scores(redis: Redis, team_ids: set[UUID]) -> None:
         await invalidate_team(redis, tid)
 
 
-class _Verdict(NamedTuple):
+class Verdict(NamedTuple):
+    """How one answer was judged."""
+
     is_trap: bool
     is_correct: bool
     timed_out: bool
 
 
-class _Checker:
-    """Verifies a question's submissions once each, auditing every timed-out solution."""
-
-    def __init__(
-        self, session: AsyncSession, redis: Redis | None, question: Question
-    ) -> None:
-        self.session = session
-        self.redis = redis
-        self.question = question
-        self.verdicts: dict[UUID, _Verdict] = {}
-        self.timed_out_solutions: set[UUID] = set()
-
-    async def check(self, submissions: Sequence[Submission]) -> None:
-        """Verify the *submissions* not verified yet."""
-        for sub in submissions:
-            if sub.id not in self.verdicts:
-                self.verdicts[sub.id] = await self._verify(sub)
-
-    async def _verify(self, sub: Submission) -> _Verdict:
-        if self.question.is_trap(sub.answer):
-            return _Verdict(is_trap=True, is_correct=False, timed_out=False)
-        timed_out = False
-        for sol in self.question.solutions:
-            try:
-                if await sol.verify(sub.answer, team_id=sub.team_id):
-                    return _Verdict(is_trap=False, is_correct=True, timed_out=False)
-            except SolutionTimeoutError as exc:
-                timed_out = True
-                await self._emit_timeout(exc, sub.team_id)
-        return _Verdict(is_trap=False, is_correct=False, timed_out=timed_out)
-
-    async def _emit_timeout(self, exc: SolutionTimeoutError, team_id: UUID) -> None:
-        if exc.solution_id is None or exc.solution_id in self.timed_out_solutions:
-            return
-        self.timed_out_solutions.add(exc.solution_id)
-        await emit(
-            self.session,
-            self.redis,
-            event_type="solution.timeout",
-            target_type="questions",
-            target_id=self.question.id,
-            target_label=self.question.label,
-            meta={
-                "solution_id": str(exc.solution_id),
-                "team_id": str(team_id),
-                "context": "recalculation",
-            },
-        )
+async def verify_answer(
+    question: Question, answer: str, team_id: UUID
+) -> tuple[Verdict, list[SolutionTimeoutError]]:
+    """Judge *answer* against the loaded *question*; needs no session."""
+    if question.is_trap(answer):
+        return Verdict(is_trap=True, is_correct=False, timed_out=False), []
+    timeouts: list[SolutionTimeoutError] = []
+    for sol in question.solutions:
+        try:
+            if await sol.verify(answer, team_id=team_id):
+                return Verdict(
+                    is_trap=False, is_correct=True, timed_out=False
+                ), timeouts
+        except SolutionTimeoutError as exc:
+            timeouts.append(exc)
+    return Verdict(is_trap=False, is_correct=False, timed_out=bool(timeouts)), timeouts
 
 
-def _answer_key(question: Question) -> tuple[frozenset[str], dict[UUID, tuple]]:
+def answer_key(question: Question) -> tuple[frozenset[str], dict[UUID, tuple]]:
     """What decides a verdict: the trap flags and every solution's columns."""
     return (
         frozenset(flag.casefold() for flag in question.trap_flags),
@@ -136,9 +92,10 @@ def _answer_key(question: Question) -> tuple[frozenset[str], dict[UUID, tuple]]:
     )
 
 
-async def _submissions(
+async def question_submissions(
     session: AsyncSession, question_id: UUID
 ) -> Sequence[Submission]:
+    """Every submission to *question_id*, oldest first, freshly loaded."""
     result = await session.scalars(
         select(Submission)
         .where(Submission.question_id == question_id)
@@ -148,36 +105,20 @@ async def _submissions(
     return result.all()
 
 
-async def rescore_question(
-    session: AsyncSession,
-    redis: Redis | None,
-    question_id: UUID,
-    *,
-    lock_timeout: str | None = _RECALC_LOCK_TIMEOUT,
-) -> set[UUID]:
-    """Re-verify every submission to *question_id* inside the open transaction.
+class RescoreOutcome(NamedTuple):
+    """The teams a rescore changed, and the solves it granted or revoked."""
 
-    Answers are checked before the exclusive lock is taken; under it only the
-    submissions that arrived meanwhile are, or every one if the question's flags
-    changed meanwhile. Returns the teams whose submissions changed; the caller
-    commits.
-    """
-    question = await _load_question(session, question_id)
-    if question is None:
-        raise ValueError(f"Question {question_id} not found")
+    affected: set[UUID]
+    granted: set[UUID]
+    revoked: set[UUID]
 
-    answer_key = _answer_key(question)
-    checker = _Checker(session, redis, question)
-    await checker.check(await _submissions(session, question_id))
-    await lock_question(session, question_id, timeout=lock_timeout)
-    question = await _load_question(session, question_id)
-    if question is None:
-        raise ValueError(f"Question {question_id} not found")
-    if _answer_key(question) != answer_key:
-        checker.verdicts.clear()
-    submissions = await _submissions(session, question_id)
-    await checker.check(submissions)
 
+def apply_verdicts(
+    question: Question,
+    submissions: Sequence[Submission],
+    verdicts: Mapping[UUID, Verdict],
+) -> RescoreOutcome:
+    """Rewrite each submission's score from *verdicts*, oldest first."""
     solved_before = {sub.team_id for sub in submissions if sub.is_correct}
     wrong_count_by_team: dict[UUID, int] = {}
     solved_teams: set[UUID] = set()
@@ -186,7 +127,7 @@ async def rescore_question(
     for sub in submissions:
         team_id = sub.team_id
         wrong_before = wrong_count_by_team.get(team_id, 0)
-        verdict = checker.verdicts[sub.id]
+        verdict = verdicts[sub.id]
         new_is_trap = verdict.is_trap
         new_is_correct = verdict.is_correct or (verdict.timed_out and sub.is_correct)
 
@@ -211,30 +152,23 @@ async def rescore_question(
             sub.is_trap = new_is_trap
             affected_teams.add(team_id)
 
-    await session.flush()
-    if affected_teams:
-        await _emit_rescored(
-            session,
-            redis,
-            question,
-            affected=affected_teams,
-            granted=solved_teams - solved_before,
-            revoked=solved_before - solved_teams,
-        )
-    return affected_teams
+    return RescoreOutcome(
+        affected=affected_teams,
+        granted=solved_teams - solved_before,
+        revoked=solved_before - solved_teams,
+    )
 
 
-async def _emit_rescored(
+async def emit_rescored(
     session: AsyncSession,
     redis: Redis | None,
     question: Question,
+    outcome: RescoreOutcome,
     *,
-    affected: set[UUID],
-    granted: set[UUID],
-    revoked: set[UUID],
+    actor_id: UUID | None,
+    ip: str | None,
 ) -> None:
     """Audit one rescore: the teams it changed, and the solves it granted or revoked."""
-    actor_id, ip = audit_actor()
     await emit(
         session,
         redis,
@@ -245,9 +179,9 @@ async def _emit_rescored(
         target_id=question.id,
         target_label=question.label,
         meta={
-            "teams_changed": len(affected),
-            "solves_granted": sorted(str(t) for t in granted),
-            "solves_revoked": sorted(str(t) for t in revoked),
+            "teams_changed": len(outcome.affected),
+            "solves_granted": sorted(str(t) for t in outcome.granted),
+            "solves_revoked": sorted(str(t) for t in outcome.revoked),
         },
     )
 
@@ -260,7 +194,8 @@ def _subclasses(base: type) -> list[type]:
     ]
 
 
-async def _load_question(session: AsyncSession, question_id: UUID) -> Question | None:
+async def load_question(session: AsyncSession, question_id: UUID) -> Question | None:
+    """Load *question* with its solutions and choices, ready to verify answers."""
     solution_subtypes = _subclasses(Solution)
     question_subtypes = _subclasses(Question)
 

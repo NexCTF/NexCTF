@@ -19,6 +19,12 @@ import { ConfirmDialog, DeleteButton } from "@/components/confirm-dialog";
 import { DetailPageShell, DetailSection } from "@/components/detail-page";
 import { LabelInput } from "@/components/label-input";
 import { PointsBadges } from "@/components/points-badge";
+import {
+  RejudgeBadge,
+  RejudgeButton,
+  RejudgeSwitch,
+  rejudgeQueryKey,
+} from "@/components/rejudge-status";
 import { initFromSchema, SchemaFields } from "@/components/schema-form";
 import { StatusBadge } from "@/components/status-badge";
 import { TagMultiSelect } from "@/components/tag-multi-select";
@@ -551,10 +557,11 @@ function AddSolutionDialog({
   const [step, setStep] = useState<1 | 2>(1);
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [form, setForm] = useState<Record<string, unknown>>({});
+  const [rejudge, setRejudge] = useState(true);
 
   const mutation = useMutation({
     mutationFn: ({ type, data }: { type: string; data: Record<string, unknown> }) =>
-      createSolution(type, { ...data, question_id: questionId }),
+      createSolution(type, { ...data, question_id: questionId }, rejudge),
     onSuccess: () => {
       toast.success(t("admin.challenge.solution.added"));
       handleClose();
@@ -568,6 +575,7 @@ function AddSolutionDialog({
     setStep(1);
     setSelectedType(null);
     setForm({});
+    setRejudge(true);
   }
 
   function handleTypeSelect(typeName: string) {
@@ -632,6 +640,7 @@ function AddSolutionDialog({
               defs={schema.$defs}
               onChange={(key, val) => setForm((f) => ({ ...f, [key]: val }))}
             />
+            <RejudgeSwitch checked={rejudge} onCheckedChange={setRejudge} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setStep(1)}>
                 {t("common.back")}
@@ -670,6 +679,11 @@ function EditSolutionDialog({
   });
 
   const [overrides, setOverrides] = useState<Record<string, unknown>>({});
+  const [rejudge, setRejudge] = useState(true);
+  const reset = () => {
+    setOverrides({});
+    setRejudge(true);
+  };
 
   // Derive form: base from fetched data, overridden by user edits
   const form = fullSolution
@@ -677,11 +691,11 @@ function EditSolutionDialog({
     : overrides;
 
   const mutation = useMutation({
-    mutationFn: (data: Record<string, unknown>) => updateSolution(solution.id, data),
+    mutationFn: (data: Record<string, unknown>) => updateSolution(solution.id, data, rejudge),
     onSuccess: () => {
       toast.success(t("admin.challenge.solution.saved"));
       setOpen(false);
-      setOverrides({});
+      reset();
       onSaved();
     },
     onError: (err) => toast.error(apiErrorMessage(err, t("admin.challenge.solution.save_error"))),
@@ -692,7 +706,7 @@ function EditSolutionDialog({
       open={open}
       onOpenChange={(v) => {
         setOpen(v);
-        if (!v) setOverrides({});
+        if (!v) reset();
       }}
     >
       <DialogTrigger
@@ -730,6 +744,7 @@ function EditSolutionDialog({
               onChange={(key, val) => setOverrides((o) => ({ ...o, [key]: val }))}
             />
           )}
+          <RejudgeSwitch checked={rejudge} onCheckedChange={setRejudge} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               {t("common.cancel")}
@@ -971,7 +986,10 @@ function QuestionCard({
   onCountChanged: () => void;
 }) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState(false);
+  const refreshRejudge = () =>
+    void queryClient.invalidateQueries({ queryKey: rejudgeQueryKey(question.id) });
 
   const solQS = `question_id=${question.id}&items_per_page=50`;
   const hintQS = `question_id=${question.id}&items_per_page=50&order_by=order&order=asc`;
@@ -981,6 +999,10 @@ function QuestionCard({
     queryFn: () => getAdminSolutions(solQS),
     enabled: expanded,
   });
+  const onSolutionsChanged = () => {
+    void refetchSolutions();
+    refreshRejudge();
+  };
 
   const { data: hintsResp, refetch: refetchHints } = useQuery({
     queryKey: ["admin", "hints", question.id],
@@ -1004,7 +1026,7 @@ function QuestionCard({
     mutationFn: (id: string) => deleteSolution(id),
     onSuccess: () => {
       toast.success(t("admin.challenge.solution.deleted"));
-      void refetchSolutions();
+      onSolutionsChanged();
       onCountChanged();
     },
     onError: (err) => toast.error(apiErrorMessage(err, t("admin.challenge.solution.delete_error"))),
@@ -1043,6 +1065,7 @@ function QuestionCard({
           </span>
         )}
         <PointsBadges points={question.points} malus={question.malus} />
+        <RejudgeBadge questionId={question.id} />
         <span className="text-xs text-muted-foreground shrink-0">
           {question.solution_count} solution
           {question.solution_count !== 1 ? "s" : ""}
@@ -1070,7 +1093,13 @@ function QuestionCard({
           >
             <ArrowDown className="size-3.5" />
           </Button>
-          <EditQuestionDialog question={question} onSaved={onUpdated} />
+          <EditQuestionDialog
+            question={question}
+            onSaved={() => {
+              refreshRejudge();
+              onUpdated();
+            }}
+          />
           <DeleteButton
             description={t("admin.challenge.question.delete_confirm")}
             disabled={deleteMutation.isPending}
@@ -1098,20 +1127,23 @@ function QuestionCard({
                   n: solutions.length,
                 })}
               </span>
-              <AddSolutionDialog
-                questionId={question.id}
-                solutionTypes={solutionTypes.filter(
-                  (t) =>
-                    t.compatible_input_types === null ||
-                    t.compatible_input_types.includes(
-                      (question.input_type ?? "input") as InputType,
-                    ),
-                )}
-                onCreated={() => {
-                  void refetchSolutions();
-                  onCountChanged();
-                }}
-              />
+              <div className="flex items-center gap-2">
+                <RejudgeButton questionId={question.id} />
+                <AddSolutionDialog
+                  questionId={question.id}
+                  solutionTypes={solutionTypes.filter(
+                    (t) =>
+                      t.compatible_input_types === null ||
+                      t.compatible_input_types.includes(
+                        (question.input_type ?? "input") as InputType,
+                      ),
+                  )}
+                  onCreated={() => {
+                    onSolutionsChanged();
+                    onCountChanged();
+                  }}
+                />
+              </div>
             </div>
             {solutions.length === 0 ? (
               <p className="text-xs text-muted-foreground py-1">
@@ -1134,7 +1166,7 @@ function QuestionCard({
                       <EditSolutionDialog
                         solution={sol}
                         solutionTypes={solutionTypes}
-                        onSaved={() => void refetchSolutions()}
+                        onSaved={onSolutionsChanged}
                       />
                       <DeleteButton
                         size="icon-xs"

@@ -26,6 +26,8 @@ class Submission(Base):
             "question_id",
             postgresql_include=["is_correct", "correct_at_submit"],
         ),
+        # A question's submissions in order, as a re-judge reads them.
+        Index("ix_submissions_question_created", "question_id", "created_at"),
     )
 
     answer: Mapped[str]

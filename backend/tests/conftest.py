@@ -19,7 +19,8 @@ from fastapi_toolsets.pytest import (
 from httpx import AsyncClient
 from pgqueuer import Queries
 from pgqueuer.db import AsyncpgDriver
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 os.environ["NEXCTF_TEST_MODE"] = "1"
 os.environ["LOG_FILES"] = "false"
@@ -159,6 +160,16 @@ async def task_queue_schema(worker_db_url: str) -> str:
 
 
 @pytest.fixture
+async def sessions(worker_db_url: str) -> AsyncIterator[async_sessionmaker]:
+    """A session factory on its own engine, for concurrent transactions."""
+    engine = create_async_engine(worker_db_url)
+    try:
+        yield async_sessionmaker(engine, expire_on_commit=False)
+    finally:
+        await engine.dispose()
+
+
+@pytest.fixture
 async def task_queue(task_queue_schema: str) -> AsyncIterator[Queries]:
     """Yield queries on a task queue emptied before the test."""
     conn = await connect(task_queue_schema)
@@ -172,11 +183,16 @@ async def task_queue(task_queue_schema: str) -> AsyncIterator[Queries]:
 
 
 @pytest.fixture
-async def db_session(worker_db_url):
-    """Yield a DB session with tables created and cleaned between tests."""
+async def db_session(task_queue_schema: str):
+    """Yield a DB session with tables created and cleaned between tests.
+
+    The queue schema comes with it: admin edits queue jobs in their transaction.
+    """
     async with create_db_session(
-        database_url=worker_db_url, base=Base, cleanup=True, drop_tables=False
+        database_url=task_queue_schema, base=Base, cleanup=True, drop_tables=False
     ) as session:
+        await session.execute(text(f"DELETE FROM {DB_SETTINGS.qualified.queue_table}"))
+        await session.commit()
         yield session
 
 

@@ -39,7 +39,7 @@ from nexctf.schema.challenge import (
     AdminChallengeUpdate,
 )
 from nexctf.schema.solution import AdminSolutionRead
-from tests.base import make_team
+from tests.base import make_team, run_rejudges
 
 ALT_TYPE = "bundle_alt"
 
@@ -810,6 +810,7 @@ async def test_an_imported_flag_change_rescores_past_answers(
     built.challenges[0].questions[0].solutions[0].data["value"] = "flag{b}"
 
     await bundle.apply_import(db_session, mock_redis, built, blobs)
+    await run_rejudges(db_session, mock_redis)
 
     assert await _scores(db_session, question) == {"flag{a}": 0, "flag{b}": 50}
 
@@ -826,6 +827,7 @@ async def test_an_imported_extra_flag_rescores_past_answers(
     )
 
     await bundle.apply_import(db_session, mock_redis, built, blobs)
+    await run_rejudges(db_session, mock_redis)
 
     assert await _scores(db_session, question) == {"flag{a}": 50, "flag{b}": 50}
 
@@ -840,6 +842,7 @@ async def test_a_pruned_flag_rescores_past_answers(
     ]
 
     await bundle.apply_import(db_session, mock_redis, built, blobs, prune=True)
+    await run_rejudges(db_session, mock_redis)
 
     assert await _scores(db_session, question) == {"flag{a}": 0}
 
@@ -852,26 +855,20 @@ async def test_an_imported_points_change_rescores_past_solves(
     built.challenges[0].questions[0].points = 200
 
     await bundle.apply_import(db_session, mock_redis, built, blobs)
+    await run_rejudges(db_session, mock_redis)
 
     assert await _scores(db_session, question) == {"flag{a}": 200}
 
 
-async def test_an_import_rescore_waits_for_the_question_lock(
-    db_session: AsyncSession, content: StandardChallenge, mock_redis, monkeypatch
+async def test_an_import_queues_the_rescore_instead_of_running_it(
+    db_session: AsyncSession, content: StandardChallenge, mock_redis
 ) -> None:
-    from nexctf.module import submission
-
-    await _answered(db_session, content, {"old": "flag{a}"})
+    question = await _answered(db_session, content, {"old": "flag{a}"})
     built, blobs = await bundle.build_bundle(db_session)
     built.challenges[0].questions[0].points = 200
-    timeouts: list[object] = []
-    lock = submission.lock_question
 
-    async def _spy(session: AsyncSession, question_id: UUID, **kw: object) -> None:
-        timeouts.append(kw.get("timeout"))
-        await lock(session, question_id)
-
-    monkeypatch.setattr(submission, "lock_question", _spy)
     await bundle.apply_import(db_session, mock_redis, built, blobs)
 
-    assert timeouts == [None]
+    assert await _scores(db_session, question) == {"flag{a}": 50}
+    assert await run_rejudges(db_session, mock_redis) == 1
+    assert await _scores(db_session, question) == {"flag{a}": 200}

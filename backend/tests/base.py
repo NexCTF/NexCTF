@@ -13,7 +13,7 @@ from functools import partial
 from typing import Any
 from unittest.mock import AsyncMock, patch
 from urllib.parse import parse_qs, urlparse
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi_multiauth import hash_token
 from fastapi_multiauth.oauth import (
@@ -24,7 +24,8 @@ from fastapi_multiauth.oauth import (
 )
 from httpx import AsyncClient, Response
 from itsdangerous import TimestampSigner
-from sqlalchemy import select
+from redis.asyncio import Redis
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from nexctf.api.routes.oauth_server import _verify_pkce
@@ -39,9 +40,17 @@ from nexctf.model import (
     UserToken,
 )
 from nexctf.model.question import Question
+from nexctf.module.rejudge import (
+    REJUDGE_TASK,
+    RejudgePayload,
+    rejudge_question,
+    request_rejudge,
+)
 from nexctf.module.session import LOGIN_EVENT
 from nexctf.plugins.builtin.challenge.standard.model import StandardChallenge
 from nexctf.plugins.builtin.solution.match.model import MatchSolution
+from nexctf.plugins.registry import task_registry
+from nexctf.tasks.queue import DB_SETTINGS
 
 NULL_UUID = "00000000-0000-0000-0000-000000000000"
 FUTURE = "2099-01-01T00:00:00+00:00"
@@ -396,3 +405,25 @@ class FakeIdP:
         if not expected_sub or profile.get("sub") != expected_sub:
             raise OAuthUserinfoError("userinfo sub does not match the ID token")
         return profile
+
+
+async def run_rejudges(session: AsyncSession, redis: Redis) -> int:
+    """Take every queued re-judge job off the queue and run it, as the worker would."""
+    payloads = (
+        await session.scalars(
+            text(
+                f"DELETE FROM {DB_SETTINGS.qualified.queue_table}"
+                " WHERE entrypoint = :entrypoint RETURNING payload"
+            ),
+            {"entrypoint": task_registry.name_of(REJUDGE_TASK)},
+        )
+    ).all()
+    for raw in payloads:
+        await rejudge_question(session, redis, RejudgePayload.model_validate_json(raw))
+    return len(payloads)
+
+
+async def rejudge_now(session: AsyncSession, redis: Redis, question_id: UUID) -> None:
+    """Request a re-judge of *question_id* and run it, as an edit and the worker would."""
+    await request_rejudge(session, question_id)
+    await run_rejudges(session, redis)

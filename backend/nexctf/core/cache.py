@@ -6,6 +6,7 @@ import asyncio
 import logging
 import secrets
 from collections.abc import AsyncGenerator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from datetime import timedelta
 from typing import Any, cast
 
@@ -41,7 +42,7 @@ class _Miss:
 
 
 _MISS = _Miss()
-_COMPUTE_LOCK_TTL_MS = 10_000
+_COMPUTE_LOCK_TTL = timedelta(seconds=10)
 _COMPUTE_WAIT_SECONDS = 2.0
 _COMPUTE_POLL_SECONDS = 0.05
 _RELEASE_IF_HELD = """
@@ -176,24 +177,35 @@ async def get_or_compute[T](
     if not isinstance(cached, _Miss):
         return cached
 
-    lock_key = _lock_key(key)
-    token = secrets.token_hex(8)
-    held = bool(await redis.set(lock_key, token, nx=True, px=_COMPUTE_LOCK_TTL_MS))
-    if not held:
-        cached = await _wait_for(redis, key, adapter)
-        if not isinstance(cached, _Miss):
-            return cached
+    async with try_lock(redis, _lock_key(key), _COMPUTE_LOCK_TTL) as held:
+        if not held:
+            cached = await _wait_for(redis, key, adapter)
+            if not isinstance(cached, _Miss):
+                return cached
 
-    versions = await _versions(redis, _scopes(key, registry))
-    try:
+        versions = await _versions(redis, _scopes(key, registry))
         result = await compute()
         await _store_if_current(
             redis, key, adapter.dump_json(result), ttl, registry, versions
         )
+    return result
+
+
+@asynccontextmanager
+async def try_lock(redis: Redis, key: str, ttl: timedelta) -> AsyncGenerator[bool]:
+    """Take the lock *key* for up to *ttl* if it is free; yield whether it was taken.
+
+    On exit the lock is released only if it is still ours.
+    """
+    token = secrets.token_hex(8)
+    held = bool(
+        await redis.set(key, token, nx=True, px=ttl // timedelta(milliseconds=1))
+    )
+    try:
+        yield held
     finally:
         if held:
-            await cast(Any, redis.eval(_RELEASE_IF_HELD, 1, lock_key, token))
-    return result
+            await cast(Any, redis.eval(_RELEASE_IF_HELD, 1, key, token))
 
 
 async def drop_registered(redis: Redis, *registries: str) -> None:

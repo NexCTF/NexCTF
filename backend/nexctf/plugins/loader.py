@@ -51,7 +51,11 @@ _BUILTINS = frozendict(
     solution="nexctf.plugins.builtin.solution",
 )
 _CORE_KEY = "core"
-_CORE_MODULES = ("nexctf.module.scheduler", "nexctf.tasks.maintenance")
+_CORE_MODULES = (
+    "nexctf.module.scheduler",
+    "nexctf.module.rejudge",
+    "nexctf.tasks.maintenance",
+)
 
 _ROUTER_SCOPES: tuple[str, ...] = get_args(RouterScope.__value__)
 _PREFIX_RE = re.compile(r"(/[a-z0-9][a-z0-9_-]*)+")

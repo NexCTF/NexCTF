@@ -9,9 +9,9 @@ from nexctf import crud
 from nexctf.api.dep import CurrentUserDep, RedisDep, SessionDep
 from nexctf.model import Submission
 from nexctf.module.events import emit
+from nexctf.module.rejudge import request_rejudge
 from nexctf.module.scoreboard.cache import invalidate as invalidate_scoreboard
 from nexctf.module.stats import invalidate_team
-from nexctf.module.submission import recalculate_question
 from nexctf.schema.submission import AdminSubmissionRead
 from nexctf.util.ip import get_client_ip
 
@@ -79,5 +79,5 @@ async def delete_submission(
             "points_earned": submission.points_earned,
         },
     )
-    await recalculate_question(session, redis, question_id)
+    await request_rejudge(session, question_id)
     return result

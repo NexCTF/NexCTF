@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Banner } from "@/components/banner";
 import { BetaBadge } from "@/components/beta-badge";
 import { PageHeader } from "@/components/page-header";
+import { SwitchRow } from "@/components/switch-row";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,7 +16,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Switch } from "@/components/ui/switch";
 import {
   adminBundleExportUrl,
   apiErrorMessage,
@@ -323,34 +323,6 @@ function Panel({
   );
 }
 
-/** A labelled option. The Switch is not a native input, so it carries the name. */
-function Toggle({
-  checked,
-  onCheckedChange,
-  label,
-  hint,
-}: {
-  checked: boolean;
-  onCheckedChange: (value: boolean) => void;
-  label: string;
-  hint?: ReactNode;
-}) {
-  return (
-    <div className="flex items-start gap-3 text-sm">
-      <Switch
-        className="mt-0.5"
-        checked={checked}
-        onCheckedChange={onCheckedChange}
-        aria-label={label}
-      />
-      <div className="space-y-1">
-        <span>{label}</span>
-        {hint}
-      </div>
-    </div>
-  );
-}
-
 /** Export panel: choose what travels, then download the archive. */
 function ExportPanel() {
   const { t } = useTranslation();
@@ -379,14 +351,14 @@ function ExportPanel() {
           "Builds an archive of the authored content and downloads it. Nothing is kept on the server.",
       })}
     >
-      <Toggle
+      <SwitchRow
         checked={includeFiles}
         onCheckedChange={setIncludeFiles}
         label={t("admin.bundle.include_files", {
           defaultValue: "Include uploaded file attachments",
         })}
       />
-      <Toggle
+      <SwitchRow
         checked={includeSecrets}
         onCheckedChange={setIncludeSecrets}
         label={t("admin.bundle.include_secrets", {
@@ -445,7 +417,7 @@ function ImportPanel({ onPlanned }: { onPlanned: (plan: BundlePlan) => void }) {
           "Uploading only builds a plan. You review every change before anything is written.",
       })}
     >
-      <Toggle
+      <SwitchRow
         checked={prune}
         onCheckedChange={setPrune}
         label={t("admin.bundle.prune", {
