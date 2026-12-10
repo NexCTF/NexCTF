@@ -64,4 +64,18 @@ describe("TableFilter", () => {
     await userEvent.keyboard("{Escape}");
     expect(onChange).toHaveBeenCalledExactlyOnceWith([]);
   });
+
+  it("treats every option ticked as no filter", async () => {
+    const onChange = setup(TEAMS.slice(0, 3), ["Alpha"]);
+    await userEvent.click(screen.getByText("Team: Alpha"));
+    await userEvent.click(screen.getByRole("button", { name: "Select all" }));
+    await userEvent.keyboard("{Escape}");
+    expect(onChange).toHaveBeenCalledExactlyOnceWith([]);
+  });
+
+  it("clears a committed filter at once with its X button", async () => {
+    const onChange = setup(TEAMS, ["Alpha"]);
+    await userEvent.click(screen.getByRole("button", { name: "Clear filter" }));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith([]);
+  });
 });

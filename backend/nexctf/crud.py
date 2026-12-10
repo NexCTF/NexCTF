@@ -308,7 +308,6 @@ class SubmissionCrud(Crud[Submission]):
         Submission.is_trap,
         (Submission.team, Team.name),
         (Submission.question, Question.challenge, Challenge.title),
-        (Submission.question, Question.label),
     ]
     order_fields = [
         Submission.is_correct,

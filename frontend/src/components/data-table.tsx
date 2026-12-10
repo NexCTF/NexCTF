@@ -169,8 +169,6 @@ interface DataTableProps<T> {
   rowKey?: (row: T) => string | number;
   onRefresh: () => void;
   onRowClick?: (row: T) => void;
-  /** Facet keys not to offer, e.g. one the endpoint already scopes to a single value. */
-  hiddenFilters?: readonly string[];
 }
 
 function humanizeKey(key: string): string {
@@ -196,7 +194,6 @@ export function DataTable<T>({
   rowKey,
   onRefresh,
   onRowClick,
-  hiddenFilters,
 }: DataTableProps<T>) {
   const { t } = useTranslation();
   const {
@@ -230,7 +227,6 @@ export function DataTable<T>({
   const resolvedFilters = useMemo(() => {
     const attrs = response?.filter_attributes ?? {};
     return Object.entries(attrs)
-      .filter(([key]) => !hiddenFilters?.includes(key))
       .map(([key, rawValues]) => {
         const column = columns.find((col) => col.key === key);
         return {
@@ -243,7 +239,7 @@ export function DataTable<T>({
         };
       })
       .filter((f) => f.options.length > 0);
-  }, [response?.filter_attributes, columns, hiddenFilters, t]);
+  }, [response?.filter_attributes, columns, t]);
 
   const visibleColumns = columns.filter((col) => !col.filterOnly);
   const searchColumns = response?.search_columns ?? [];
@@ -309,33 +305,15 @@ export function DataTable<T>({
         </div>
 
         {/* Multi-select filter dropdowns */}
-        {resolvedFilters.map((filter) => {
-          const committedValues = state.filters[filter.key] ?? [];
-          const hasCommitted = committedValues.length > 0;
-          return (
-            <div key={filter.key} className="flex items-center">
-              <TableFilter
-                label={filter.label}
-                options={filter.options}
-                values={committedValues}
-                onChange={(values) => setFilterValues(filter.key, values)}
-                attached={hasCommitted}
-              />
-              {hasCommitted && (
-                <button
-                  type="button"
-                  onClick={() => setFilterValues(filter.key, [])}
-                  className="flex h-8 items-center border border-input px-1.5 rounded-r-lg bg-transparent hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                  aria-label={t("table.clear_filter", {
-                    defaultValue: "Clear filter",
-                  })}
-                >
-                  <X className="size-3.5" />
-                </button>
-              )}
-            </div>
-          );
-        })}
+        {resolvedFilters.map((filter) => (
+          <TableFilter
+            key={filter.key}
+            label={filter.label}
+            options={filter.options}
+            values={state.filters[filter.key] ?? []}
+            onChange={(values) => setFilterValues(filter.key, values)}
+          />
+        ))}
 
         {/* Reset all filters */}
         {hasActiveFilters && (

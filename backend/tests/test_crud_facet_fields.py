@@ -1,4 +1,4 @@
-"""Every crud facet builds a valid query, and filtering on it works."""
+"""Every crud facet is reported, and filtering on it builds a valid query."""
 
 import uuid
 from typing import Any
@@ -59,3 +59,12 @@ async def test_facet_filter_builds_valid_query(
     await crud_cls.offset_paginate(
         db_session, schema=_Empty, filter_by={key: [_sample_value(field)]}
     )
+
+
+@pytest.mark.parametrize("crud_cls", FACETED, ids=lambda c: c.__name__)
+async def test_all_facet_filters_combine(
+    db_session: AsyncSession, crud_cls: type[AsyncCrud]
+) -> None:
+    fields = crud_cls.facet_fields or ()
+    filter_by = {k: [_sample_value(f)] for f, k in zip(fields, facet_keys(fields))}
+    await crud_cls.offset_paginate(db_session, schema=_Empty, filter_by=filter_by)

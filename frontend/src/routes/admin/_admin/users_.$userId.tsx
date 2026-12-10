@@ -233,9 +233,6 @@ function ClientsSection({ userId }: { userId: string }) {
   );
 }
 
-/** The event list is already scoped to this user. */
-const USER_SCOPED_FILTERS = ["actor__username"];
-
 export const Route = createFileRoute("/admin/_admin/users_/$userId")({
   component: UserDetailPage,
 });
@@ -714,7 +711,6 @@ function UserDetailPage() {
               isLoading={eventsLoading}
               isFetching={eventsFetching}
               rowKey={(e) => e.id}
-              hiddenFilters={USER_SCOPED_FILTERS}
               onRefresh={() => void refetchEvents()}
               onRowClick={(e) => setSelectedEvent(e)}
             />

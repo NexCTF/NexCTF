@@ -677,3 +677,14 @@ class TestDeleteUser(DeleteGuardMixin):
         c, _ = admin_client
         resp = await c.delete(f"{self.PREFIX}/{NULL_UUID}")
         assert resp.status_code == 200  # delete is idempotent
+
+
+async def test_user_events_drop_the_actor_facet(
+    admin_client: tuple[AsyncClient, User],
+) -> None:
+    c, admin = admin_client
+    resp = await c.get(f"/admin/user/{admin.id}/events")
+    assert resp.status_code == 200
+    facets = resp.json()["filter_attributes"]
+    assert "actor__username" not in facets
+    assert "event_type" in facets

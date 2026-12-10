@@ -53,9 +53,6 @@ import {
 import { useFacetValues } from "@/lib/use-facet-values";
 import { TEAM_NAME_MAX_LENGTH } from "@/lib/utils";
 
-/** Facets every table on this page is already scoped to. */
-const TEAM_SCOPED_FILTERS = ["team__name"];
-
 export const Route = createFileRoute("/admin/_admin/teams_/$teamId")({
   component: TeamDetailPage,
 });
@@ -505,7 +502,6 @@ function TeamDetailPage() {
                 isLoading={adjustmentsLoading}
                 isFetching={adjustmentsFetching}
                 rowKey={(adj) => adj.id}
-                hiddenFilters={TEAM_SCOPED_FILTERS}
                 onRefresh={() => void refetchAdjustments()}
               />
             </DetailSection>
@@ -518,7 +514,6 @@ function TeamDetailPage() {
                 isLoading={feedbackLoading}
                 isFetching={feedbackFetching}
                 rowKey={(fb) => fb.id}
-                hiddenFilters={TEAM_SCOPED_FILTERS}
                 onRefresh={() => void refetchFeedback()}
                 onRowClick={(fb) => setFeedbackDialog(fb)}
               />
@@ -532,7 +527,6 @@ function TeamDetailPage() {
                 isLoading={submissionsLoading}
                 isFetching={submissionsFetching}
                 rowKey={(sub) => sub.id}
-                hiddenFilters={TEAM_SCOPED_FILTERS}
                 onRefresh={() => void refetch()}
                 onRowClick={(sub) => setAnswerDialog(sub)}
               />

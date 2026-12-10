@@ -112,7 +112,16 @@ async def get_team_detail(
 async def get_team_submissions(
     session: SessionDep,
     uuid: UUID,
-    params: Annotated[dict, Depends(crud.SubmissionCrud.paginate_params())],
+    params: Annotated[
+        dict,
+        Depends(
+            crud.SubmissionCrud.paginate_params(
+                facet_fields=crud.SubmissionCrud.facets_without(
+                    (Submission.team, Team.name)
+                )
+            )
+        ),
+    ],
 ) -> PaginatedResponse[AdminSubmissionRead]:
     return await crud.SubmissionCrud.paginate(
         session=session,
@@ -126,7 +135,16 @@ async def get_team_submissions(
 async def get_team_feedbacks(
     session: SessionDep,
     uuid: UUID,
-    params: Annotated[dict, Depends(crud.ChallengeFeedbackCrud.paginate_params())],
+    params: Annotated[
+        dict,
+        Depends(
+            crud.ChallengeFeedbackCrud.paginate_params(
+                facet_fields=crud.ChallengeFeedbackCrud.facets_without(
+                    (ChallengeFeedback.team, Team.name)
+                )
+            )
+        ),
+    ],
 ) -> PaginatedResponse[AdminFeedbackRead]:
     return await crud.ChallengeFeedbackCrud.paginate(
         session=session,
@@ -140,7 +158,16 @@ async def get_team_feedbacks(
 async def get_team_score_adjustments(
     session: SessionDep,
     uuid: UUID,
-    params: Annotated[dict, Depends(crud.ScoreAdjustmentCrud.paginate_params())],
+    params: Annotated[
+        dict,
+        Depends(
+            crud.ScoreAdjustmentCrud.paginate_params(
+                facet_fields=crud.ScoreAdjustmentCrud.facets_without(
+                    (ScoreAdjustment.team, Team.name)
+                )
+            )
+        ),
+    ],
 ) -> PaginatedResponse[AdminScoreAdjustmentRead]:
     return await crud.ScoreAdjustmentCrud.paginate(
         session=session,

@@ -198,7 +198,14 @@ async def revoke_user_session(
 async def get_user_events(
     session: SessionDep,
     uuid: UUID,
-    params: Annotated[dict, Depends(crud.EventCrud.paginate_params())],
+    params: Annotated[
+        dict,
+        Depends(
+            crud.EventCrud.paginate_params(
+                facet_fields=crud.EventCrud.facets_without((Event.actor, User.username))
+            )
+        ),
+    ],
 ) -> PaginatedResponse[AdminEventRead]:
     return await crud.EventCrud.paginate(
         session=session,
