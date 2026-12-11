@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { DeleteButton } from "@/components/confirm-dialog";
 import { type Column, DataTable, useTableState } from "@/components/data-table";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { PageHeader } from "@/components/page-header";
 import { ActionsCell, idColumn, StatusCell } from "@/components/table-cells";
 import { Button } from "@/components/ui/button";
@@ -263,17 +264,13 @@ function LinksPage() {
     {
       key: "name",
       header: t("table.col_name", { defaultValue: "Name" }),
-      cell: (l) => (
-        <span className="block max-w-48 truncate font-medium" title={l.name}>
-          {l.name}
-        </span>
-      ),
+      cell: (l) => <MiddleTruncate text={l.name} className="max-w-48 font-medium" />,
     },
     {
       key: "url",
       header: t("admin.links.col_url", { defaultValue: "URL" }),
       cell: (l) => (
-        <span className="text-xs text-muted-foreground truncate block max-w-xs">{l.url}</span>
+        <MiddleTruncate text={l.url} className="text-xs text-muted-foreground max-w-xs" />
       ),
     },
     {

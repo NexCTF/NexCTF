@@ -3,6 +3,7 @@ import { Paperclip, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { FilePickerDialog } from "@/components/file-picker-dialog";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { Button } from "@/components/ui/button";
 import { apiErrorMessage, type StoredFile } from "@/lib/api";
 import { formatBytes } from "@/lib/utils";
@@ -63,7 +64,7 @@ export function AttachedFiles({ title, files, onSave }: AttachedFilesProps) {
           {files.map((file) => (
             <li key={file.id} className="flex items-center gap-2 rounded-md border px-3 py-1.5">
               <Paperclip className="size-3 shrink-0 text-muted-foreground" />
-              <span className="flex-1 truncate text-xs font-medium">{file.name}</span>
+              <MiddleTruncate text={file.name} className="flex-1 text-xs font-medium" />
               <span className="text-xs text-muted-foreground">{formatBytes(file.file_size)}</span>
               <Button
                 variant="ghost"

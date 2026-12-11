@@ -1,6 +1,7 @@
 import { Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Column } from "@/components/data-table";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { ChallengeLink, DateCell, EmptyCell, idColumn, TeamLink } from "@/components/table-cells";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { AdminFeedback } from "@/lib/api";
@@ -61,9 +62,10 @@ export function useFeedbackColumns({
       sortable: false,
       cell: (fb) =>
         fb.comment ? (
-          <span className="block max-w-[320px] truncate text-muted-foreground text-xs">
-            {fb.comment}
-          </span>
+          <MiddleTruncate
+            text={fb.comment}
+            className="max-w-[320px] text-muted-foreground text-xs"
+          />
         ) : (
           <EmptyCell />
         ),

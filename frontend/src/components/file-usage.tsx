@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { Link2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -86,7 +87,7 @@ export function FileUsageBadge({ usages }: { usages: FileUsage[] }) {
         {usages.map((u) => (
           <DropdownMenuItem key={`${u.kind}:${u.target_id ?? u.label}`} onClick={() => go(u)}>
             <span className="text-muted-foreground">{kindLabel(u.kind)}</span>
-            <span className="truncate">{u.label}</span>
+            <MiddleTruncate text={u.label} />
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

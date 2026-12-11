@@ -18,6 +18,7 @@ import { AttachedFiles } from "@/components/attached-files";
 import { ConfirmDialog, DeleteButton } from "@/components/confirm-dialog";
 import { DetailPageShell, DetailSection } from "@/components/detail-page";
 import { LabelInput } from "@/components/label-input";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { PointsBadges } from "@/components/points-badge";
 import { initFromSchema, SchemaFields } from "@/components/schema-form";
 import { StatusBadge } from "@/components/status-badge";
@@ -1027,7 +1028,7 @@ function QuestionCard({
         <span className="text-xs text-muted-foreground w-6 text-center font-mono">
           #{question.index + 1}
         </span>
-        <span className="min-w-24 flex-1 font-medium text-sm truncate">{question.label}</span>
+        <MiddleTruncate text={question.label} className="min-w-24 flex-1 font-medium text-sm" />
         {question.trap_flags.length > 0 && (
           <StatusBadge
             tone="amber"

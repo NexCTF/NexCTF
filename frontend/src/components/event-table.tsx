@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { Column } from "@/components/data-table";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { DateCell, EmptyCell, idColumn, TargetCell, UserLink } from "@/components/table-cells";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { AdminEvent } from "@/lib/api";
@@ -92,7 +93,7 @@ export function useEventColumns(): Column<AdminEvent>[] {
       cell: (e) => {
         const summary = formatMeta(e.meta).join(" · ");
         return summary ? (
-          <span className="block truncate font-mono text-xs text-muted-foreground">{summary}</span>
+          <MiddleTruncate text={summary} className="font-mono text-xs text-muted-foreground" />
         ) : (
           <EmptyCell />
         );

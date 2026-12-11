@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type Column, DataTable, useTableState } from "@/components/data-table";
 import { LabelInput } from "@/components/label-input";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { PageHeader } from "@/components/page-header";
 import { initFromSchema, SchemaFields } from "@/components/schema-form";
 import { BoolCell, EmptyCell, idColumn, StatusCell } from "@/components/table-cells";
@@ -295,11 +296,7 @@ function ChallengesPage() {
     {
       key: "title",
       header: t("table.col_title", { defaultValue: "Title" }),
-      cell: (c) => (
-        <span className="block max-w-48 truncate font-medium" title={c.title}>
-          {c.title}
-        </span>
-      ),
+      cell: (c) => <MiddleTruncate text={c.title} className="max-w-48 font-medium" />,
     },
     {
       key: "challenge_type",

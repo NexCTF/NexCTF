@@ -2,6 +2,7 @@ import { Pencil } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { DeleteButton } from "@/components/confirm-dialog";
 import type { Column } from "@/components/data-table";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import {
   ActionsCell,
   ChallengeLink,
@@ -50,11 +51,7 @@ export function useScoreAdjustmentColumns({
     {
       key: "reason",
       header: t("admin.scoreboard.col_reason"),
-      cell: (adj) => (
-        <span className="block max-w-64 truncate" title={adj.reason}>
-          {adj.reason}
-        </span>
-      ),
+      cell: (adj) => <MiddleTruncate text={adj.reason} className="max-w-64" />,
     },
     {
       key: "challenge__title",

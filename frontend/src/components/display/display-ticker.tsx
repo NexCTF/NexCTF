@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Megaphone } from "lucide-react";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { useCycle } from "@/hooks/use-cycle";
 import { getMyNotifications } from "@/lib/api";
 import { recentBroadcasts } from "@/lib/display";
@@ -30,7 +31,7 @@ export function DisplayTicker({ token }: { token: string | null }) {
         className="flex min-w-0 flex-1 items-center gap-5 animate-in fade-in duration-700"
       >
         <span className="shrink-0 font-semibold">{current.title}</span>
-        <span className="truncate text-muted-foreground">{current.content}</span>
+        <MiddleTruncate text={current.content} className="text-muted-foreground" />
       </div>
       {recent.length > 1 && (
         <span className="shrink-0 text-lg tabular-nums text-muted-foreground">

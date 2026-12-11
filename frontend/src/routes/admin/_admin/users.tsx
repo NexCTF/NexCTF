@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { CustomFieldsSection, useCustomFieldDefs } from "@/components/custom-fields-section";
 import { type Column, DataTable, useTableState } from "@/components/data-table";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { PageHeader } from "@/components/page-header";
 import { EmptyCell, idColumn, RoleBadge, StatusCell, TeamLink } from "@/components/table-cells";
 import { Button } from "@/components/ui/button";
@@ -214,9 +215,7 @@ function UsersPage() {
           <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium uppercase">
             {u.username[0]}
           </span>
-          <span className="truncate font-medium" title={u.username}>
-            {u.username}
-          </span>
+          <MiddleTruncate text={u.username} className="font-medium" />
         </div>
       ),
     },
@@ -225,9 +224,7 @@ function UsersPage() {
       header: t("table.col_email", { defaultValue: "Email" }),
       cell: (u) =>
         u.email ? (
-          <span className="block max-w-48 truncate text-muted-foreground" title={u.email}>
-            {u.email}
-          </span>
+          <MiddleTruncate text={u.email} className="max-w-48 text-muted-foreground" />
         ) : (
           <EmptyCell />
         ),

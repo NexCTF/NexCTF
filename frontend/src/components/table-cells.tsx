@@ -3,6 +3,7 @@ import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Column } from "@/components/data-table";
 import { IdCell } from "@/components/id-cell";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { formatLastSeen } from "@/lib/session";
 import { cn, shortId } from "@/lib/utils";
 
@@ -30,11 +31,7 @@ function relationLabel(name: string | null | undefined, id: string) {
 /** A record can be named without being linkable — show the name, drop the link. */
 function unlinkedRelation(name: string | null | undefined) {
   if (!name) return <EmptyCell />;
-  return (
-    <span className="block max-w-48 truncate" title={name}>
-      {name}
-    </span>
-  );
+  return <MiddleTruncate text={name} className="max-w-48" />;
 }
 
 export function TeamLink({ id, name }: RelationProps) {
@@ -47,7 +44,7 @@ export function TeamLink({ id, name }: RelationProps) {
       title={relationLabel(name, id)}
       onClick={stopRowClick}
     >
-      <span className="truncate">{relationLabel(name, id)}</span>
+      <MiddleTruncate text={relationLabel(name, id)} />
       <ArrowUpRight className="size-3 shrink-0 opacity-60" />
     </Link>
   );
@@ -63,7 +60,7 @@ export function UserLink({ id, name }: RelationProps) {
       title={relationLabel(name, id)}
       onClick={stopRowClick}
     >
-      <span className="truncate">{relationLabel(name, id)}</span>
+      <MiddleTruncate text={relationLabel(name, id)} />
       <ArrowUpRight className="size-3 shrink-0 opacity-60" />
     </Link>
   );
@@ -79,7 +76,7 @@ export function ChallengeLink({ id, name }: RelationProps) {
       title={relationLabel(name, id)}
       onClick={stopRowClick}
     >
-      <span className="truncate">{relationLabel(name, id)}</span>
+      <MiddleTruncate text={relationLabel(name, id)} />
       <ArrowUpRight className="size-3 shrink-0 opacity-60" />
     </Link>
   );
@@ -108,9 +105,7 @@ export function TargetCell({
       {RelationLink && id ? (
         <RelationLink id={id} name={label} />
       ) : (
-        <span className="max-w-48 truncate text-muted-foreground" title={label ?? id ?? undefined}>
-          {label ?? id ?? "—"}
-        </span>
+        <MiddleTruncate text={label ?? id ?? "—"} className="max-w-48 text-muted-foreground" />
       )}
       <span className="shrink-0 text-xs text-muted-foreground/60">({type})</span>
     </span>

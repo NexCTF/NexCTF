@@ -11,6 +11,7 @@ import {
   User,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { PageHeader } from "@/components/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -147,9 +148,9 @@ function PluginCard({ plugin }: { plugin: Plugin }) {
                 href={plugin.repo_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-foreground hover:underline truncate"
+                className="min-w-0 hover:text-foreground hover:underline"
               >
-                {plugin.repo_url}
+                <MiddleTruncate text={plugin.repo_url} />
               </a>
             </div>
           )}
@@ -167,9 +168,10 @@ function PluginCard({ plugin }: { plugin: Plugin }) {
 
         {/* Key and actions */}
         <div className="mt-auto flex items-center justify-between gap-2 pt-2 border-t">
-          <span className="truncate text-[11px] font-mono text-muted-foreground/60">
-            {plugin.key}
-          </span>
+          <MiddleTruncate
+            text={plugin.key}
+            className="text-[11px] font-mono text-muted-foreground/60"
+          />
           <SettingsButton plugin={plugin} />
         </div>
       </CardContent>

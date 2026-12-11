@@ -3,6 +3,7 @@ import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-rout
 import { ExternalLink, LogIn, LogOut, Settings, Shield } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { NavSheet } from "@/components/nav-sheet";
 import { NotificationPopover } from "@/components/notification-popover";
 import { NotificationToastListener } from "@/components/notification-toast-listener";
@@ -54,7 +55,7 @@ function TopNav({ navPages }: { navPages: PublicPageSummary[] }) {
           {logoUrl ? (
             <img src={logoUrl} alt={name} className="h-7 max-w-40 object-contain" />
           ) : (
-            <span className="truncate">{name}</span>
+            <MiddleTruncate text={name} />
           )}
         </Link>
 
