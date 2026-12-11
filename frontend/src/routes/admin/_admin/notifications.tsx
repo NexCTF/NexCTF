@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type Column, DataTable, useTableState } from "@/components/data-table";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { PageHeader } from "@/components/page-header";
 import { idColumn, UserLink } from "@/components/table-cells";
 import { TeamMultiSelect } from "@/components/team-multi-select";
@@ -208,11 +209,7 @@ function NotificationsPage() {
     {
       key: "title",
       header: t("table.col_title", { defaultValue: "Title" }),
-      cell: (n) => (
-        <span className="block max-w-48 truncate font-medium" title={n.title}>
-          {n.title}
-        </span>
-      ),
+      cell: (n) => <MiddleTruncate text={n.title} className="max-w-48 font-medium" />,
     },
     {
       key: "is_broadcast",

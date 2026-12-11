@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { memo, type RefObject, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { MEDALS } from "@/components/scoreboard";
 import { useAutoScroll } from "@/hooks/use-auto-scroll";
 import type { ScoreboardEntry } from "@/lib/api";
@@ -103,7 +104,7 @@ const RankingRow = memo(function RankingRow({
         </span>
         <RankDelta delta={change?.rankDelta ?? 0} />
         <span className="flex min-w-0 items-baseline gap-4">
-          <span className="truncate text-[55cqh] font-semibold">{entry.team_name}</span>
+          <MiddleTruncate text={entry.team_name} className="text-[55cqh] font-semibold" />
           {showBracket && entry.team_bracket && (
             <span className="shrink-0 text-[35cqh] capitalize text-muted-foreground">
               {entry.team_bracket}

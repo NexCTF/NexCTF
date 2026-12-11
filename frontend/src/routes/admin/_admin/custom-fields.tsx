@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { DeleteButton } from "@/components/confirm-dialog";
 import { type Column, DataTable, useTableState } from "@/components/data-table";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { PageHeader } from "@/components/page-header";
 import { ActionsCell, BoolCell, idColumn } from "@/components/table-cells";
 import { Button } from "@/components/ui/button";
@@ -337,20 +338,12 @@ function CustomFieldsPage() {
     {
       key: "name",
       header: t("admin.custom_fields.col_key", { defaultValue: "Key" }),
-      cell: (f) => (
-        <span className="block max-w-48 truncate font-mono text-sm" title={f.name}>
-          {f.name}
-        </span>
-      ),
+      cell: (f) => <MiddleTruncate text={f.name} className="max-w-48 font-mono text-sm" />,
     },
     {
       key: "label",
       header: t("admin.custom_fields.col_label"),
-      cell: (f) => (
-        <span className="block max-w-48 truncate font-medium" title={f.label}>
-          {f.label}
-        </span>
-      ),
+      cell: (f) => <MiddleTruncate text={f.label} className="max-w-48 font-medium" />,
     },
     {
       key: "target",

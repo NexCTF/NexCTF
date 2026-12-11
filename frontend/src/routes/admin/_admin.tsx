@@ -34,6 +34,7 @@ import { toast } from "sonner";
 import { AdminLinksNav } from "@/components/admin-links-nav";
 import { BetaBadge } from "@/components/beta-badge";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { NavSheet } from "@/components/nav-sheet";
 import { NotificationToastListener } from "@/components/notification-toast-listener";
 import { PluginNavLinks, usePluginPages } from "@/components/plugin-nav";
@@ -209,7 +210,7 @@ function AdminBrand({ className }: { className?: string }) {
       {logoUrl ? (
         <img src={logoUrl} alt={name} className="h-6 max-w-28 object-contain shrink-0" />
       ) : (
-        <span className="font-bold tracking-tight truncate">{name}</span>
+        <MiddleTruncate text={name} className="font-bold tracking-tight" />
       )}
       <span className="ml-auto rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary uppercase tracking-wider shrink-0">
         {t("admin.nav.badge", { defaultValue: "Admin" })}

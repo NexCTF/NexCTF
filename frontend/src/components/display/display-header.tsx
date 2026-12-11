@@ -3,6 +3,7 @@ import { Clock, Flag, Radio, Snowflake, WifiOff } from "lucide-react";
 import { type ElementType, type ReactNode, type RefObject, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TONES } from "@/components/banner";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { useNow } from "@/hooks/use-now";
 import { getPublicInfo } from "@/lib/api";
 import { useBranding } from "@/lib/branding";
@@ -153,7 +154,9 @@ export function DisplayHeader({
         {logo ? (
           <img src={logo} alt={name} className="h-16 max-w-96 object-contain" />
         ) : (
-          <h1 className="truncate text-4xl font-bold tracking-tight">{name}</h1>
+          <h1 className="min-w-0 text-4xl font-bold tracking-tight">
+            <MiddleTruncate text={name} />
+          </h1>
         )}
         {bracket && (
           <span className="rounded-full border px-4 py-1.5 text-xl capitalize text-muted-foreground">

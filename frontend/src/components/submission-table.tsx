@@ -2,6 +2,7 @@ import { Ban, Maximize2, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ConfirmDialog, DeleteButton } from "@/components/confirm-dialog";
 import type { Column } from "@/components/data-table";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { StatusBadge } from "@/components/status-badge";
 import {
   ActionsCell,
@@ -56,12 +57,10 @@ export function useSubmissionColumns({
       header: t("table.col_question", { defaultValue: "Question" }),
       cell: (sub) =>
         sub.question_label ? (
-          <span
-            className="block max-w-48 truncate text-muted-foreground text-xs"
-            title={sub.question_label}
-          >
-            {sub.question_label}
-          </span>
+          <MiddleTruncate
+            text={sub.question_label}
+            className="max-w-48 text-muted-foreground text-xs"
+          />
         ) : (
           <EmptyCell />
         ),
@@ -72,13 +71,13 @@ export function useSubmissionColumns({
       cell: (sub) => (
         <button
           type="button"
-          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-xs text-link underline-offset-2 hover:underline hover:bg-muted transition-colors max-w-[140px] truncate"
+          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-xs text-link underline-offset-2 hover:underline hover:bg-muted transition-colors max-w-[140px]"
           onClick={(e) => {
             stopRowClick(e);
             onAnswerClick(sub);
           }}
         >
-          <span className="truncate">{sub.answer}</span>
+          <MiddleTruncate text={sub.answer} />
           <Maximize2 className="size-3 shrink-0 opacity-60" />
         </button>
       ),

@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { CronInput } from "@/components/cron-input";
 import { type Column, DataTable, useTableState } from "@/components/data-table";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { PageHeader } from "@/components/page-header";
 import { JobStatusBadge } from "@/components/scheduler-status";
 import { initFromSchema, SchemaFields } from "@/components/schema-form";
@@ -249,11 +250,7 @@ function SchedulerPage() {
     {
       key: "name",
       header: t("table.col_name", { defaultValue: "Name" }),
-      cell: (j) => (
-        <span className="block max-w-48 truncate font-medium" title={j.name}>
-          {j.name}
-        </span>
-      ),
+      cell: (j) => <MiddleTruncate text={j.name} className="max-w-48 font-medium" />,
     },
     {
       key: "job_type",

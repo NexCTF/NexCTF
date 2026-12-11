@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { CustomFieldsSection, useCustomFieldDefs } from "@/components/custom-fields-section";
 import { type Column, DataTable, useTableState } from "@/components/data-table";
 import { LabelInput } from "@/components/label-input";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { PageHeader } from "@/components/page-header";
 import { EmptyCell, idColumn, TeamStatusCell } from "@/components/table-cells";
 import { Button } from "@/components/ui/button";
@@ -38,11 +39,7 @@ function useTeamColumns(): Column<Team>[] {
     {
       key: "name",
       header: t("table.col_name", { defaultValue: "Name" }),
-      cell: (team) => (
-        <span className="block max-w-48 truncate font-medium" title={team.name}>
-          {team.name}
-        </span>
-      ),
+      cell: (team) => <MiddleTruncate text={team.name} className="max-w-48 font-medium" />,
     },
     {
       key: "country",

@@ -19,6 +19,7 @@ import { type FormEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ConfirmDialog, DeleteButton } from "@/components/confirm-dialog";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { ProfileFormSections, useProfileForm } from "@/components/profile-form";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -427,7 +428,7 @@ function TokenRow({ token, onDeleted }: { token: ApiToken; onDeleted: () => void
     <div className="flex items-center gap-4 rounded-lg border px-4 py-3">
       <KeyRound className="size-4 text-muted-foreground shrink-0" />
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium truncate">{displayName}</p>
+        <MiddleTruncate text={displayName} className="text-sm font-medium" />
         <p className="text-xs text-muted-foreground">
           {t("settings.token.created_at", { date: createdAt })}
           <span aria-hidden="true"> · </span>

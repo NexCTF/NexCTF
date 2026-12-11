@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { DeleteButton } from "@/components/confirm-dialog";
 import { type Column, DataTable, useTableState } from "@/components/data-table";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { PageHeader } from "@/components/page-header";
 import { ActionsCell, EmptyCell, idColumn, StatusCell } from "@/components/table-cells";
 import { Button } from "@/components/ui/button";
@@ -191,11 +192,10 @@ function PagesPage() {
       cell: (p) => (
         <button
           type="button"
-          className="block max-w-48 truncate font-medium text-left hover:underline"
-          title={p.title}
+          className="block max-w-48 font-medium text-left hover:underline"
           onClick={() => navigate({ to: "/admin/pages/$pageId", params: { pageId: p.id } })}
         >
-          {p.title}
+          <MiddleTruncate text={p.title} />
         </button>
       ),
     },
@@ -203,12 +203,10 @@ function PagesPage() {
       key: "slug",
       header: t("admin.pages.col_slug", { defaultValue: "Slug" }),
       cell: (p) => (
-        <span
-          className="block max-w-48 truncate text-muted-foreground font-mono text-xs"
-          title={`/p/${p.slug}`}
-        >
-          /p/{p.slug}
-        </span>
+        <MiddleTruncate
+          text={`/p/${p.slug}`}
+          className="max-w-48 text-muted-foreground font-mono text-xs"
+        />
       ),
     },
     {

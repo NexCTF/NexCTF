@@ -4,6 +4,7 @@ import { type ReactElement, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useUsageSummary } from "@/components/file-usage";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { SearchInput } from "@/components/search-input";
 import { Button } from "@/components/ui/button";
 import {
@@ -92,10 +93,12 @@ function FileRow({
         <FileText className="size-4 shrink-0 text-muted-foreground" />
       )}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{file.name}</p>
-        <p className="truncate font-mono text-xs text-muted-foreground">
-          {file.original_filename}
-          {file.file_size !== null && ` · ${formatBytes(file.file_size)}`}
+        <MiddleTruncate text={file.name} className="text-sm font-medium" />
+        <p className="flex min-w-0 font-mono text-xs text-muted-foreground">
+          <MiddleTruncate text={file.original_filename} />
+          {file.file_size !== null && (
+            <span className="shrink-0 whitespace-pre">{` · ${formatBytes(file.file_size)}`}</span>
+          )}
         </p>
       </div>
       {file.usages.length > 0 && (

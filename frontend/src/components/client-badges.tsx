@@ -1,5 +1,6 @@
 import { Bot, Globe, KeyRound, MonitorX, Signature, Terminal } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { StatusBadge } from "@/components/status-badge";
 import type { ClientCategory, ClientSource, UserClient } from "@/lib/api";
 
@@ -120,11 +121,8 @@ export function UserAgentText({
     );
   }
   return (
-    <code
-      className={`block font-mono text-xs ${truncate ? "max-w-md truncate" : "break-all"}`}
-      title={truncate ? userAgent : undefined}
-    >
-      {userAgent}
+    <code className={`block font-mono text-xs ${truncate ? "max-w-md" : "break-all"}`}>
+      {truncate ? <MiddleTruncate text={userAgent} tail={16} /> : userAgent}
     </code>
   );
 }

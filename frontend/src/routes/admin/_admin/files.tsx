@@ -19,6 +19,7 @@ import { ChallengeSelect } from "@/components/challenge-select";
 import { ConfirmDialog, DeleteButton } from "@/components/confirm-dialog";
 import { type Column, DataTable, useTableState } from "@/components/data-table";
 import { FileUsageBadge, useUsageKindLabel } from "@/components/file-usage";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { PageHeader } from "@/components/page-header";
 import { ActionsCell, EmptyCell, idColumn } from "@/components/table-cells";
 import { Button } from "@/components/ui/button";
@@ -409,9 +410,14 @@ function PreviewButton({ file }: { file: StoredFile }) {
         )}
 
         <div className="flex items-center justify-between gap-3 pt-1">
-          <p className="min-w-0 truncate font-mono text-xs text-muted-foreground">
-            {file.sha256 && `SHA-256 ${file.sha256}`}
-          </p>
+          {file.sha256 ? (
+            <MiddleTruncate
+              text={`SHA-256 ${file.sha256}`}
+              className="font-mono text-xs text-muted-foreground"
+            />
+          ) : (
+            <span />
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -600,22 +606,16 @@ function FilesPage() {
     {
       key: "name",
       header: t("table.col_name", { defaultValue: "Name" }),
-      cell: (f) => (
-        <span className="font-medium truncate block max-w-48" title={f.name}>
-          {f.name}
-        </span>
-      ),
+      cell: (f) => <MiddleTruncate text={f.name} className="font-medium max-w-48" />,
     },
     {
       key: "original_filename",
       header: t("admin.files.col_filename", { defaultValue: "Filename" }),
       cell: (f) => (
-        <span
-          className="text-muted-foreground text-xs font-mono truncate block max-w-64"
-          title={f.original_filename}
-        >
-          {f.original_filename}
-        </span>
+        <MiddleTruncate
+          text={f.original_filename}
+          className="text-muted-foreground text-xs font-mono max-w-64"
+        />
       ),
     },
     {
@@ -623,12 +623,7 @@ function FilesPage() {
       header: t("table.col_type", { defaultValue: "Type" }),
       cell: (f) =>
         f.mime_type ? (
-          <span
-            className="text-muted-foreground text-xs truncate block max-w-48"
-            title={f.mime_type}
-          >
-            {f.mime_type}
-          </span>
+          <MiddleTruncate text={f.mime_type} className="text-muted-foreground text-xs max-w-48" />
         ) : (
           <EmptyCell />
         ),

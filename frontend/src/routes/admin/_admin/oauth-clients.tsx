@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { DeleteButton } from "@/components/confirm-dialog";
 import { type Column, DataTable, useTableState } from "@/components/data-table";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { PageHeader } from "@/components/page-header";
 import { ActionsCell, idColumn, StatusCell } from "@/components/table-cells";
 import { Button } from "@/components/ui/button";
@@ -405,11 +406,12 @@ function OAuthClientsPage() {
       header: t("table.col_name", { defaultValue: "Name" }),
       cell: (c) => (
         <div>
-          <p className="max-w-48 truncate font-medium" title={c.name}>
-            {c.name}
-          </p>
+          <MiddleTruncate text={c.name} className="max-w-48 font-medium" />
           {c.description && (
-            <p className="text-xs text-muted-foreground truncate max-w-64">{c.description}</p>
+            <MiddleTruncate
+              text={c.description}
+              className="text-xs text-muted-foreground max-w-64"
+            />
           )}
         </div>
       ),
@@ -418,11 +420,11 @@ function OAuthClientsPage() {
       key: "client_id",
       header: t("admin.oauth_client.col_client_id"),
       cell: (c) => (
-        <code
-          className="block max-w-64 truncate font-mono text-xs text-muted-foreground"
-          title={c.client_id}
-        >
-          {c.client_id}
+        <code className="block">
+          <MiddleTruncate
+            text={c.client_id}
+            className="max-w-64 font-mono text-xs text-muted-foreground"
+          />
         </code>
       ),
     },
@@ -430,12 +432,10 @@ function OAuthClientsPage() {
       key: "allowed_scopes",
       header: t("admin.oauth_client.col_scopes"),
       cell: (c) => (
-        <span
-          className="block max-w-64 truncate text-xs text-muted-foreground"
-          title={c.allowed_scopes}
-        >
-          {c.allowed_scopes}
-        </span>
+        <MiddleTruncate
+          text={c.allowed_scopes}
+          className="max-w-64 text-xs text-muted-foreground"
+        />
       ),
     },
     {

@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { DeleteButton } from "@/components/confirm-dialog";
 import { type Column, DataTable, useTableState } from "@/components/data-table";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { PageHeader } from "@/components/page-header";
 import { ActionsCell, idColumn, StatusCell } from "@/components/table-cells";
 import { Button } from "@/components/ui/button";
@@ -325,12 +326,8 @@ function OAuthProvidersPage() {
           {p.icon_url && (
             <img src={p.icon_url} alt="" className="size-4 shrink-0 rounded-sm object-contain" />
           )}
-          <span className="truncate font-medium" title={p.name}>
-            {p.name}
-          </span>
-          <span className="truncate font-mono text-xs text-muted-foreground" title={p.slug}>
-            {p.slug}
-          </span>
+          <MiddleTruncate text={p.name} className="font-medium" />
+          <MiddleTruncate text={p.slug} className="font-mono text-xs text-muted-foreground" />
         </div>
       ),
     },
@@ -338,9 +335,10 @@ function OAuthProvidersPage() {
       key: "discovery_url",
       header: t("admin.oauth_provider.col_discovery_url", { defaultValue: "Discovery URL" }),
       cell: (p) => (
-        <span className="font-mono text-xs text-muted-foreground truncate max-w-xs block">
-          {p.discovery_url}
-        </span>
+        <MiddleTruncate
+          text={p.discovery_url}
+          className="font-mono text-xs text-muted-foreground max-w-xs"
+        />
       ),
     },
     {
