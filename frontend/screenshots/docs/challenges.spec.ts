@@ -13,7 +13,11 @@ import {
 /** Open the editor of challenge `id` and unfold question `label`, returning its card. */
 async function openQuestion(page: Page, id: string, label: string): Promise<Locator> {
   await page.goto(`/admin/challenges/${id}`);
-  const header = page.getByText(label, { exact: true }).locator("xpath=..");
+  const header = page
+    .locator("div")
+    .filter({ has: page.getByText(label, { exact: true }) })
+    .filter({ has: page.getByRole("button") })
+    .last();
   await header.getByRole("button").last().click();
   return header.locator("xpath=..");
 }
