@@ -27,6 +27,7 @@ import { DetailPageShell, DetailSection, InfoRow } from "@/components/detail-pag
 import { EventDetailsDialog, useEventColumns } from "@/components/event-table";
 import { IdCell } from "@/components/id-cell";
 import { LinksFormSection } from "@/components/links-form-section";
+import { MiddleTruncate } from "@/components/middle-truncate";
 import { PlayerLinks } from "@/components/safe-url";
 import { EmptyCell, RoleBadge, StatusCell, TeamLink } from "@/components/table-cells";
 import { TeamSingleSelect } from "@/components/team-single-select";
@@ -108,10 +109,10 @@ function SessionRow({
     <div className="flex items-center gap-4 rounded-lg border px-4 py-3">
       <DeviceIcon className="size-4 text-muted-foreground shrink-0" />
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium truncate">
-          {label}
+        <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
+          <MiddleTruncate text={label} />
           {session.current && (
-            <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary align-middle">
+            <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
               {t("admin.users.session_current", { defaultValue: "Your session" })}
             </span>
           )}
