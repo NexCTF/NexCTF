@@ -2,24 +2,40 @@ import asyncio
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi_toolsets.db import advisory_lock
 from fastapi_toolsets.schemas import PaginatedResponse, Response
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from nexctf import crud
 from nexctf.api.dep import (
-    RedisDep,
     SessionDep,
     SolutionCreateDep,
     SolutionCtxDep,
     validate_body,
 )
 from nexctf.enums import InputType
-from nexctf.module.submission import recalculate_question
+from nexctf.exceptions import SolutionBusyError
+from nexctf.module.rejudge import request_rejudge
 from nexctf.plugins.registry import RegistryEntry, solution_registry
 from nexctf.schema.solution import AdminSolutionRead, AdminSolutionTypeInfo
 from nexctf.util.pydantic import resolve_dynamic_defaults
 
 solution_router = APIRouter(prefix="/solution", tags=["Solution"])
+
+RejudgeQuery = Annotated[
+    bool, Query(description="Re-judge the question's submissions in the background.")
+]
+_BIGINT_MASK = 0x7FFF_FFFF_FFFF_FFFF
+
+
+async def _lock_solution(session: AsyncSession, uuid: UUID) -> None:
+    """Hold the solution for this transaction, refusing with 409 if another edit does."""
+    async with advisory_lock(
+        session, uuid.int & _BIGINT_MASK, nowait=True, xact=True
+    ) as acquired:
+        if not acquired:
+            raise SolutionBusyError()
 
 
 @solution_router.get("/types")
@@ -68,14 +84,14 @@ async def get_solutions(
 @solution_router.post("/{solve_type}", response_model=Response[Any])
 async def create_solution(
     session: SessionDep,
-    redis: RedisDep,
     obj: SolutionCreateDep,
     solve_type: str,
+    rejudge: RejudgeQuery = True,
 ):
     entry = solution_registry.get(solve_type)
     result = await entry.crud.create(session=session, obj=obj, schema=entry.read_schema)
-    question_id: UUID = obj.model_dump()["question_id"]
-    await recalculate_question(session, redis, question_id)
+    if rejudge:
+        await request_rejudge(session, obj.model_dump()["question_id"])
     return result
 
 
@@ -94,35 +110,37 @@ async def get_solution(
 @solution_router.put("/{uuid}", response_model=Response[Any])
 async def update_solution(
     session: SessionDep,
-    redis: RedisDep,
     ctx: SolutionCtxDep,
     request: Request,
     uuid: UUID,
+    rejudge: RejudgeQuery = True,
 ):
     crud_inst, update_schema, read_schema, question_id = ctx
     obj = await validate_body(update_schema, request)
+    await _lock_solution(session, uuid)
     result = await crud_inst.update(
         session=session,
         filters=[crud_inst.model.id == uuid],
         obj=obj,
         schema=read_schema,
     )
-    if question_id is not None:
-        await recalculate_question(session, redis, question_id)
+    if rejudge and question_id is not None:
+        await request_rejudge(session, question_id)
     return result
 
 
 @solution_router.delete("/{uuid}")
 async def delete_solution(
     session: SessionDep,
-    redis: RedisDep,
     ctx: SolutionCtxDep,
     uuid: UUID,
+    rejudge: RejudgeQuery = True,
 ) -> Response[None]:
     crud_inst, _, _, question_id = ctx
+    await _lock_solution(session, uuid)
     result = await crud_inst.delete(
         session=session, filters=[crud_inst.model.id == uuid], return_response=True
     )
-    if question_id is not None:
-        await recalculate_question(session, redis, question_id)
+    if rejudge and question_id is not None:
+        await request_rejudge(session, question_id)
     return result

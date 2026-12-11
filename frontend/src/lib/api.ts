@@ -1502,18 +1502,28 @@ export async function getAdminSolution(id: string): Promise<Solution> {
   return request<Solution>(`/admin/solution/${id}`);
 }
 
+/** Query string that skips the background re-judge when `rejudge` is false. */
+function rejudgeQuery(rejudge: boolean): string {
+  return rejudge ? "" : "?rejudge=false";
+}
+
 export async function createSolution(
   type: string,
   data: Record<string, unknown>,
+  rejudge = true,
 ): Promise<Solution> {
-  return request<Solution>(`/admin/solution/${type}`, {
+  return request<Solution>(`/admin/solution/${type}${rejudgeQuery(rejudge)}`, {
     method: "POST",
     body: JSON.stringify(data),
   });
 }
 
-export async function updateSolution(id: string, data: Record<string, unknown>): Promise<Solution> {
-  return request<Solution>(`/admin/solution/${id}`, {
+export async function updateSolution(
+  id: string,
+  data: Record<string, unknown>,
+  rejudge = true,
+): Promise<Solution> {
+  return request<Solution>(`/admin/solution/${id}${rejudgeQuery(rejudge)}`, {
     method: "PUT",
     body: JSON.stringify({ id, ...data }),
   });
@@ -1521,6 +1531,25 @@ export async function updateSolution(id: string, data: Record<string, unknown>):
 
 export async function deleteSolution(id: string): Promise<void> {
   await rawRequest(`/admin/solution/${id}`, { method: "DELETE" });
+}
+
+// ---------------------------------------------------------------------------
+// Admin – Question re-judge
+// ---------------------------------------------------------------------------
+
+export interface RejudgeStatus {
+  pending: boolean;
+  failed: boolean;
+  done: number | null;
+  total: number | null;
+}
+
+export async function getQuestionRejudge(questionId: string): Promise<RejudgeStatus> {
+  return request<RejudgeStatus>(`/admin/question/${questionId}/rejudge`);
+}
+
+export async function startQuestionRejudge(questionId: string): Promise<RejudgeStatus> {
+  return request<RejudgeStatus>(`/admin/question/${questionId}/rejudge`, { method: "POST" });
 }
 
 // ---------------------------------------------------------------------------

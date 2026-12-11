@@ -70,7 +70,7 @@ from nexctf.module.challenge.removal import (
     question_history,
 )
 from nexctf.module.events import emit
-from nexctf.module.submission import invalidate_scores, rescore_question
+from nexctf.module.rejudge import request_rejudge
 from nexctf.plugins.loader import get_plugin_metadata
 from nexctf.plugins.registry import (
     PolymorphicRegistry,
@@ -1039,25 +1039,15 @@ async def _scoring_targets(session: AsyncSession, plan: Plan) -> set[UUID]:
     return targets
 
 
-async def _rescore(
-    session: AsyncSession, redis: Redis | None, question_ids: set[UUID]
-) -> None:
-    """Rescore the *question_ids* that still exist, each in its own transaction.
-
-    A rescore waits for the submits in flight on its question rather than
-    timing out, so every changed question is rescored.
-    """
+async def _request_rejudges(session: AsyncSession, question_ids: set[UUID]) -> None:
+    """Queue a re-judge of the *question_ids* that still exist, in this transaction."""
     if not question_ids:
         return
     existing = (
         await session.scalars(select(Question.id).where(Question.id.in_(question_ids)))
     ).all()
-    teams: set[UUID] = set()
     for question_id in sorted(existing):
-        teams |= await rescore_question(session, redis, question_id, lock_timeout=None)
-        await session.commit()
-    if redis is not None:
-        await invalidate_scores(redis, teams)
+        await request_rejudge(session, question_id)
 
 
 async def apply_import(
@@ -1069,8 +1059,8 @@ async def apply_import(
     prune: bool = False,
     guard: Callable[[Plan], Awaitable[None]] | None = None,
 ) -> Plan:
-    """Re-derive a plan, let *guard* refuse it, apply it in one transaction, then
-    rescore the questions whose flags or scoring it changed."""
+    """Re-derive a plan, let *guard* refuse it, and apply it in one transaction
+    that queues a re-judge of the questions whose flags or scoring it changed."""
     plan = await plan_import(session, incoming, blobs=blobs, prune=prune)
     if refused := plan.refused():
         raise BundleError(_refusal(refused))
@@ -1094,10 +1084,10 @@ async def apply_import(
         target_label=f"{incoming.manifest.nexctf_version} bundle",
         meta={"counts": applied.counts(), "prune": prune},
     )
+    await _request_rejudges(session, targets)
     await session.commit()
     for key in writer.removed_objects:
         await s3.delete(key)
     await _sync_config_cache(redis, updates, removals)
-    await _rescore(session, redis, targets)
     logger.info("Applied bundle import: %s", applied.counts())
     return applied

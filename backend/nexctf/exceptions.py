@@ -695,6 +695,15 @@ class FileNotFoundApiError(ApiException):
     )
 
 
+class SolutionBusyError(ApiException):
+    api_error = ApiError(
+        code=409,
+        msg="Solution busy",
+        desc="Another edit of this solution is in progress; reload and try again.",
+        err_code="SOLUTION-409-BUSY",
+    )
+
+
 class FileInUseError(ApiException):
     api_error = ApiError(
         code=409,

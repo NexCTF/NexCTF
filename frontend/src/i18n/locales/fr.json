@@ -146,6 +146,17 @@
         "section_title": "Questions ({{n}})",
         "trap_badge": "Pièges"
       },
+      "rejudge": {
+        "error": "",
+        "failed": "",
+        "failed_help": "",
+        "now": "",
+        "on_save": "",
+        "on_save_help": "",
+        "queued": "",
+        "running": "",
+        "running_help": ""
+      },
       "save_changes": "Enregistrer les modifications",
       "save_error": "Échec de l'enregistrement du challenge",
       "saved": "Challenge enregistré",

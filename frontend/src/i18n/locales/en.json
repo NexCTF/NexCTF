@@ -146,6 +146,17 @@
         "section_title": "Questions ({{n}})",
         "trap_badge": "Traps"
       },
+      "rejudge": {
+        "error": "Could not queue the re-judge",
+        "failed": "Re-judge failed",
+        "failed_help": "The last re-judge failed; see the worker logs. Scores were not updated.",
+        "now": "Re-judge now",
+        "on_save": "Re-judge existing submissions",
+        "on_save_help": "Runs in the background. Turn off to save now and re-judge later with “Re-judge now”.",
+        "queued": "Re-judge queued",
+        "running": "Re-judging",
+        "running_help": "Submissions are being re-judged in the background. Scores update when it ends."
+      },
       "save_changes": "Save changes",
       "save_error": "Failed to save challenge",
       "saved": "Challenge saved",

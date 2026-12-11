@@ -53,6 +53,11 @@ class Question(Base):
     trap_flags: Mapped[list[str]] = mapped_column(
         ARRAY(String), default=list, server_default="{}"
     )
+    # Bumped by every edit that needs a re-judge; the job catches up to it.
+    rejudge_requested: Mapped[int] = mapped_column(default=0, server_default="0")
+    rejudge_completed: Mapped[int] = mapped_column(default=0, server_default="0")
+    # The last re-judge failed; cleared, and retried, by the next request.
+    rejudge_failed: Mapped[bool] = mapped_column(default=False, server_default="false")
 
     hints: Mapped[list[Hint]] = relationship(
         back_populates="question", cascade="save-update, merge, delete"

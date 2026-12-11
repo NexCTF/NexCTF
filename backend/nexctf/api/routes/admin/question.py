@@ -9,7 +9,7 @@ from nexctf import crud
 from nexctf.api.dep import RedisDep, SessionDep
 from nexctf.model import Question
 from nexctf.module.challenge.removal import ensure_question_removable
-from nexctf.module.submission import recalculate_question
+from nexctf.module.rejudge import RejudgeStatus, rejudge_status, request_rejudge
 from nexctf.schema.question import (
     AdminQuestionCreate,
     AdminQuestionRead,
@@ -67,7 +67,7 @@ def _scoring_changed(before: Row, obj: AdminQuestionUpdate) -> bool:
 
 @question_router.put("/{uuid}")
 async def update_question(
-    session: SessionDep, redis: RedisDep, uuid: UUID, obj: AdminQuestionUpdate
+    session: SessionDep, uuid: UUID, obj: AdminQuestionUpdate
 ) -> Response[AdminQuestionRead]:
     before = (
         await session.execute(
@@ -83,8 +83,25 @@ async def update_question(
         schema=AdminQuestionRead,
     )
     if before is not None and _scoring_changed(before, obj):
-        await recalculate_question(session, redis, uuid)
+        await request_rejudge(session, uuid)
     return result
+
+
+@question_router.get("/{uuid}/rejudge")
+async def get_question_rejudge(
+    session: SessionDep, redis: RedisDep, uuid: UUID
+) -> Response[RejudgeStatus]:
+    """Whether the question's submissions are being re-judged, and how far."""
+    return Response(data=await rejudge_status(session, redis, uuid))
+
+
+@question_router.post("/{uuid}/rejudge", status_code=202)
+async def start_question_rejudge(
+    session: SessionDep, redis: RedisDep, uuid: UUID
+) -> Response[RejudgeStatus]:
+    """Queue a re-judge of every submission to the question."""
+    await request_rejudge(session, uuid)
+    return Response(data=await rejudge_status(session, redis, uuid))
 
 
 @question_router.delete("/{uuid}")
