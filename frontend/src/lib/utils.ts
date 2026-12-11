@@ -18,6 +18,11 @@ export function formatBytes(bytes: number | null): string {
   return unit === 0 ? `${value} B` : `${value.toFixed(1)} ${BYTE_UNITS[unit]}`;
 }
 
+/** Short form of a UUID: its last 8 characters. */
+export function shortId(id: string): string {
+  return id.slice(-8);
+}
+
 export function copyToClipboard(text: string): void {
   if (navigator.clipboard) {
     void navigator.clipboard.writeText(text);
