@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { Column } from "@/components/data-table";
 import { IdCell } from "@/components/id-cell";
 import { formatLastSeen } from "@/lib/session";
-import { cn } from "@/lib/utils";
+import { cn, shortId } from "@/lib/utils";
 
 type TFn = ReturnType<typeof useTranslation>["t"];
 
@@ -24,7 +24,7 @@ export function stopRowClick(e: React.MouseEvent) {
 }
 
 function relationLabel(name: string | null | undefined, id: string) {
-  return name ?? id.split("-")[0];
+  return name ?? shortId(id);
 }
 
 /** A record can be named without being linkable — show the name, drop the link. */

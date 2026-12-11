@@ -2,7 +2,7 @@ import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { stopRowClick } from "@/components/table-cells";
-import { cn, copyToClipboard } from "@/lib/utils";
+import { cn, copyToClipboard, shortId } from "@/lib/utils";
 
 interface IdCellProps {
   id: string;
@@ -19,8 +19,6 @@ export function IdCell({ id }: IdCellProps) {
     setTimeout(() => setCopied(false), 1500);
   }
 
-  const short = id.split("-")[0];
-
   return (
     <button
       type="button"
@@ -31,7 +29,7 @@ export function IdCell({ id }: IdCellProps) {
       )}
       aria-label={t("table.copy_id", { defaultValue: "Copy ID" })}
     >
-      {short}
+      {shortId(id)}
       {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
     </button>
   );
