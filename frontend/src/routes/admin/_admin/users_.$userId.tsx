@@ -25,6 +25,7 @@ import { CustomFieldsSection, useCustomFieldDefs } from "@/components/custom-fie
 import { DataTable, useTableState } from "@/components/data-table";
 import { DetailPageShell, DetailSection, InfoRow } from "@/components/detail-page";
 import { EventDetailsDialog, useEventColumns } from "@/components/event-table";
+import { IdCell } from "@/components/id-cell";
 import { LinksFormSection } from "@/components/links-form-section";
 import { PlayerLinks } from "@/components/safe-url";
 import { EmptyCell, RoleBadge, StatusCell, TeamLink } from "@/components/table-cells";
@@ -588,10 +589,7 @@ function UserDetailPage() {
             }
           >
             <div className="rounded-lg border divide-y">
-              <InfoRow
-                label={t("admin.users.field_id")}
-                value={<code className={CHIP}>{user.id}</code>}
-              />
+              <InfoRow label={t("admin.users.field_id")} value={<IdCell id={user.id} />} />
               <InfoRow
                 label={t("admin.users.field_email")}
                 value={

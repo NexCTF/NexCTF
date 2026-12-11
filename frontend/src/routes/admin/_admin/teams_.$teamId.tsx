@@ -10,6 +10,7 @@ import { CustomFieldsSection, useCustomFieldDefs } from "@/components/custom-fie
 import { CLICKABLE_ROW_CLS, DataTable, RowChevron, useTableState } from "@/components/data-table";
 import { DetailPageShell, DetailSection, InfoRow } from "@/components/detail-page";
 import { FeedbackDetailDialog, useFeedbackColumns } from "@/components/feedback-table";
+import { IdCell } from "@/components/id-cell";
 import { LabelInput } from "@/components/label-input";
 import { LinksFormSection } from "@/components/links-form-section";
 import { PlayerLinks } from "@/components/safe-url";
@@ -351,10 +352,7 @@ function TeamDetailPage() {
               }
             >
               <div className="rounded-lg border divide-y text-sm">
-                <InfoRow
-                  label={t("admin.teams.field_id")}
-                  value={<span className="font-mono text-xs break-all">{team.id}</span>}
-                />
+                <InfoRow label={t("admin.teams.field_id")} value={<IdCell id={team.id} />} />
                 <InfoRow
                   label={t("admin.teams.field_name")}
                   value={<span className="font-medium">{team.name}</span>}
