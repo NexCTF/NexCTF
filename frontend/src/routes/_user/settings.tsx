@@ -485,10 +485,10 @@ function SessionRow({ session, onRevoked }: { session: UserSession; onRevoked: (
     <div className="flex items-center gap-4 rounded-lg border px-4 py-3">
       <DeviceIcon className="size-4 text-muted-foreground shrink-0" />
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium truncate">
-          {label}
+        <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
+          <MiddleTruncate text={label} />
           {session.current && (
-            <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary align-middle">
+            <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
               {t("settings.session.current", { defaultValue: "This device" })}
             </span>
           )}

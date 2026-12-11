@@ -395,9 +395,12 @@ function PreviewButton({ file }: { file: StoredFile }) {
       />
       <DialogContent className="max-w-3xl">
         <DialogHeader>
-          <DialogTitle className="font-mono text-sm font-normal truncate">
-            {file.name}
-            <span className="ml-2 text-muted-foreground text-xs">({file.original_filename})</span>
+          <DialogTitle className="flex min-w-0 items-baseline gap-2 font-mono text-sm font-normal">
+            <MiddleTruncate text={file.name} />
+            <MiddleTruncate
+              text={`(${file.original_filename})`}
+              className="text-muted-foreground text-xs"
+            />
           </DialogTitle>
         </DialogHeader>
 
